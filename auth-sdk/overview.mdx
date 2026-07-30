@@ -13,35 +13,51 @@ The Bond Auth SDK is a browser library centered on the `BondSportsApi` class. It
   settings, your public API key, and the integration steps for your environment.
 </Note>
 
-You can download the SDK package directly:
+## Install
 
+The SDK ships as a tarball (`package.json` name: `bond-sdk`). Install it from the published URL, then import from `bond-sdk`:
+
+```bash
+npm install https://sdk.bondsports.co/bond-sdk-latest.tgz
 ```
-https://sdk.bondsports.co/bond-sdk-latest.tgz
+
+Peer dependencies you should already have (or install) in the browser app:
+
+```bash
+npm install date-fns jwt-decode oidc-client-ts
+```
+
+```typescript
+import { BondSportsApi } from 'bond-sdk';
 ```
 
 ---
 
 ## Initialization
 
-Instantiate `BondSportsApi` once at the top of your application. All three Bond-provided values — `authority`, `clientId`, and the rest of the OAuth config — are delivered to you during onboarding. The `apiEndpoint` argument is optional and defaults to `https://public.api.bondsports.co`.
+Instantiate `BondSportsApi` once at the top of your application. Bond provides `authority` and `clientId` during onboarding. Set `redirectUri` to your OAuth return URL. The `apiEndpoint` argument is optional and defaults to `https://public.api.bondsports.co`.
 
 ```typescript
+import { BondSportsApi } from 'bond-sdk';
+
 const bondApi = new BondSportsApi(
   {
-    authority: 'YOUR_BOND_AUTHORITY_URL',  // Bond-provided during onboarding
-    clientId: 'YOUR_OAUTH_CLIENT_ID',      // Bond-provided during onboarding
-    // ...other Bond-provided OAuth settings
+    authority: 'YOUR_BOND_AUTHORITY_URL',
+    clientId: 'YOUR_OAUTH_CLIENT_ID',
+    redirectUri: 'https://your-app.example.com/auth/callback',
+    // scopes are optional — Bond configures defaults during onboarding
   },
   'your-org-api-key',
-  'https://public.api.bondsports.co'       // optional, this is the default
+  'https://public.api.bondsports.co' // optional — this is the default
 );
 ```
 
+`OAuthConfig` fields: `authority` (required), `clientId` (required), `redirectUri` (optional), `scopes` (optional).
+
 <Warning>
-  Keep your org API key server-side whenever possible. Exposing it in client-side
-  bundles makes it visible to anyone who inspects your page. Use a backend-for-frontend
-  (BFF) or server-side environment variable to hold the key and proxy authenticated
-  requests when your architecture allows it.
+  Prefer a BFF for org-key-only discovery calls. The Auth SDK constructor still
+  requires the org API key so `getApiConfig()` can inject `X-Api-Key` on
+  participant requests — see [Authentication](/authentication) for the BFF vs SDK split.
 </Warning>
 
 ---
@@ -96,7 +112,7 @@ The complete participant authentication flow runs in two browser navigations: a 
     Call `bondApi.getApiConfig()` to get a pre-configured OpenAPI `Configuration` object. Pass this to any generated client class to make authenticated requests.
 
     ```typescript
-    const config = await bondApi.getApiConfig();
+    const config = bondApi.getApiConfig();
     ```
   </Step>
 </Steps>
@@ -108,13 +124,20 @@ The complete participant authentication flow runs in two browser navigations: a 
 `getApiConfig()` returns an OpenAPI `Configuration` object whose middleware automatically refreshes tokens when needed and injects `Content-Type`, `X-Api-Key`, and `X-BondUserAccessToken` on every outgoing request. You can reuse one `config` instance across all generated client classes.
 
 ```typescript
-const config = await bondApi.getApiConfig();
+import {
+  BondSportsApi,
+  UsersPublicApiApi,
+  ProgramsPublicApiApi,
+  CartsPublicApiApi,
+  OnlineBookingPublicApiApi,
+} from 'bond-sdk';
 
-// Use with any generated client
-const usersApi    = new UsersPublicApiApi(config);
+const config = bondApi.getApiConfig();
+
+const usersApi = new UsersPublicApiApi(config);
 const programsApi = new ProgramsPublicApiApi(config);
-const cartsApi    = new CartsPublicApiApi(config);
-const bookingApi  = new OnlineBookingPublicApiApi(config);
+const cartsApi = new CartsPublicApiApi(config);
+const bookingApi = new OnlineBookingPublicApiApi(config);
 ```
 
 <Tip>
@@ -147,28 +170,34 @@ renderApp({ authenticated: ready });
 
 ## Profile Completion Requirement
 
-After a participant creates a new account, Bond's auth server may not have all required consumer profile fields yet. When the ID token claim `custom:consumerDataAdded` is not `"true"`, you must call `updateProfileDetails()` before calling `getApiConfig()`.
+After a participant creates a new account, Bond's auth server may not have all required consumer profile fields yet. When the ID token claim `custom:consumerDataAdded` is not `"true"`, `getApiConfig()` throws. Call `updateProfileDetails()` first (optionally with profile fields), then retry.
 
 ```typescript
-const isAuthenticated = await bondApi.getAuthStatus();
+await bondApi.parseCallback();
 
-if (isAuthenticated) {
-  // Check whether profile completion is required
-  // (your app reads the claim value from the decoded ID token)
-  const profileComplete = /* decoded ID token: custom:consumerDataAdded === 'true' */;
-
-  if (!profileComplete) {
-    await bondApi.updateProfileDetails();
-    // Tokens are refreshed automatically; custom:consumerDataAdded is now 'true'
-  }
-
-  const config = await bondApi.getApiConfig();
-  // Proceed with API calls
+if (!(await bondApi.getAuthStatus())) {
+  return;
 }
+
+let config;
+try {
+  config = bondApi.getApiConfig();
+} catch {
+  // Thrown when custom:consumerDataAdded is not "true" on the ID token
+  await bondApi.updateProfileDetails({
+    // optional: firstName, lastName, birthDate (YYYY-MM-DD), gender
+  });
+  // Tokens refresh automatically; custom:consumerDataAdded is now "true"
+  config = bondApi.getApiConfig();
+}
+
+// Proceed with API calls using config
 ```
+
+If you already hold the ID token string, you can inspect the claim with `bondApi.decodeJwt(idToken)['custom:consumerDataAdded'] === 'true'` before calling `getApiConfig()`.
 
 <Warning>
   `getApiConfig()` throws if `custom:consumerDataAdded` is not `"true"` on the
-  stored ID token. Always call `updateProfileDetails()` after sign-up when this
-  claim is absent or `"false"` before attempting to retrieve the API config.
+  stored ID token. Handle that case with `updateProfileDetails()` after sign-up
+  before making participant-specific API calls.
 </Warning>

@@ -33,7 +33,8 @@
           "introduction",
           "authentication",
           "conventions",
-          "reference/rate-limits"
+          "reference/rate-limits",
+          "reference/errors"
         ]
       },
       {
@@ -47,9 +48,12 @@
             ]
           },
           {
-            "group": "Online Booking",
+            "group": "Rentals (Online Booking)",
             "pages": [
               "rentals/overview",
+              "rentals/discover",
+              "rentals/personalize",
+              "rentals/create-booking",
               "rentals/constraints",
               "rentals/examples",
               "api-reference/online-booking/get-portal",
@@ -63,6 +67,10 @@
             "group": "Programs",
             "pages": [
               "programs/overview",
+              "programs/programs",
+              "programs/sessions",
+              "programs/products",
+              "programs/segments-events",
               "programs/examples",
               "api-reference/programs/list-programs",
               "api-reference/programs/list-sessions",
@@ -90,6 +98,7 @@
             "group": "Cart",
             "pages": [
               "cart/overview",
+              "cart/cart-api",
               "cart/hosted-checkout",
               "api-reference/cart/get-cart",
               "api-reference/cart/close-cart",
@@ -151,46 +160,6 @@
   },
   "redirects": [
     {
-      "source": "/rentals/discover",
-      "destination": "/rentals/overview",
-      "permanent": true
-    },
-    {
-      "source": "/rentals/personalize",
-      "destination": "/rentals/overview",
-      "permanent": true
-    },
-    {
-      "source": "/rentals/create-booking",
-      "destination": "/rentals/overview",
-      "permanent": true
-    },
-    {
-      "source": "/programs/programs",
-      "destination": "/programs/overview",
-      "permanent": true
-    },
-    {
-      "source": "/programs/sessions",
-      "destination": "/programs/overview",
-      "permanent": true
-    },
-    {
-      "source": "/programs/products",
-      "destination": "/programs/overview",
-      "permanent": true
-    },
-    {
-      "source": "/programs/segments-events",
-      "destination": "/programs/overview",
-      "permanent": true
-    },
-    {
-      "source": "/cart/cart-api",
-      "destination": "/cart/overview",
-      "permanent": true
-    },
-    {
       "source": "/customers/user-profile",
       "destination": "/api-reference/users/get-user",
       "permanent": true
@@ -203,11 +172,6 @@
     {
       "source": "/customers/user-identifiers",
       "destination": "/api-reference/users/list-user-identifiers",
-      "permanent": true
-    },
-    {
-      "source": "/reference/errors",
-      "destination": "/conventions",
       "permanent": true
     },
     {

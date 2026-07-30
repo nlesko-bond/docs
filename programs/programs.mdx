@@ -1,0 +1,29 @@
+---
+title: "List and Filter Programs"
+sidebarTitle: "Programs"
+description: "Use the Programs list endpoint to filter by sport, type, gender, level, and date range, and expand sessions and products in one call."
+---
+
+List programs for your organization with filters and optional `expand` to embed nested sessions and products.
+
+```http
+GET /v1/organization/{organizationId}/programs
+  ?programTypes=clinic
+  &sports=pickleball
+  &startDate=2025-09-01
+  &endDate=2025-12-31
+  &expand=sessions
+  &itemsPerPage=50
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+Program endpoints are read-only and require only your org API key.
+
+[List programs API →](/api-reference/programs/list-programs) · [Worked examples →](/programs/examples)
+
+## Related topics
+
+- [Program overview](/programs/overview)
+- [Sessions](/programs/sessions)
+- [Conventions: expand and pagination](/conventions)

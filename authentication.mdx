@@ -13,8 +13,12 @@ Every request to the Bond public API must be authenticated. Bond uses a two-laye
 Include your org API key in the `X-Api-Key` header on every request. This key identifies your organization and is checked on all public endpoints, regardless of whether the call is participant-specific or not.
 
 <Warning>
-  Bond recommends keeping your API key server-side — in a backend-for-frontend (BFF), edge function, or server route — rather than embedding it in client-side JavaScript. Exposing the key in a browser bundle allows anyone who reads your source to make requests against your org's quota and data.
+  Prefer keeping your API key server-side — in a backend-for-frontend (BFF), edge function, or server route — rather than embedding it in client-side JavaScript. Exposing the key in a browser bundle allows anyone who reads your source to make requests against your org's quota and data.
 </Warning>
+
+<Info>
+  **BFF vs Auth SDK:** Call public discovery endpoints (portal, products, schedule, programs) from your server with `X-Api-Key` only. The browser Auth SDK still needs the org API key in its constructor so `getApiConfig()` can inject `X-Api-Key` on participant-specific calls — treat that as a constrained exception, restrict the key’s blast radius with rate limits, and avoid putting the key in a public repo or long-lived CDN bundle when a BFF can proxy instead.
+</Info>
 
 ### Layer 2 — Participant tokens (Auth SDK)
 
@@ -73,10 +77,14 @@ The Auth SDK (`BondSportsApi`) manages the full participant authentication lifec
     Construct a `BondSportsApi` instance with your Bond-provided OAuth settings (`authority`, `clientId`), your org API key, and optionally the Public API base URL.
 
     ```typescript
-    import { BondSportsApi } from '@bond-sports/sdk';
-    
+    import { BondSportsApi } from 'bond-sdk';
+
     const bond = new BondSportsApi(
-      { authority: 'https://auth.bondsports.co', clientId: 'your-client-id' },
+      {
+        authority: 'YOUR_BOND_AUTHORITY_URL',
+        clientId: 'YOUR_OAUTH_CLIENT_ID',
+        redirectUri: 'https://your-app.example.com/auth/callback',
+      },
       'your-org-api-key'
     );
     ```
@@ -101,7 +109,7 @@ The Auth SDK (`BondSportsApi`) manages the full participant authentication lifec
     Call `getApiConfig()` to obtain the `Configuration` object. Pass it to any generated client class to make authenticated API calls.
 
     ```typescript
-    const config = await bond.getApiConfig();
+    const config = bond.getApiConfig();
     const usersApi = new UsersPublicApiApi(config);
     const user = await usersApi.getCurrentUser({ organizationId: 42 });
     ```

@@ -1,0 +1,27 @@
+---
+title: "List Session Products"
+sidebarTitle: "Products"
+description: "Fetch sellable registrations, passes, and add-ons for a session, including price tiers and entitlement discounts."
+---
+
+List products for a chosen session when you need the full purchase panel — price tiers, entitlement discounts, and required products.
+
+```http
+GET /v1/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/products
+  ?expand=prices,entitlementDiscounts,requiredProducts
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+Match the current date against each price tier’s `startDate` / `endDate` to show the active price. Use `currency` from the tier when rendering amounts.
+
+<Note>
+  Program discovery is read-only today. Attaching a program registration to a cart and completing payment via Public API is coming soon — see [Cart overview](/cart/overview).
+</Note>
+
+[List session products API →](/api-reference/programs/list-session-products) · [Examples →](/programs/examples)
+
+## Related topics
+
+- [Program overview](/programs/overview)
+- [Sessions](/programs/sessions)

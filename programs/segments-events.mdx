@@ -1,0 +1,46 @@
+---
+title: "Segments and Events"
+sidebarTitle: "Segments & Events"
+description: "Browse segmented sessions (weeks, divisions) and list event occurrences with capacity and resources."
+---
+
+Sessions are either **flat** (events directly on the session) or **segmented** (events nested under segments such as weeks or divisions). Use `isSegmented` from the sessions response to choose the right path.
+
+## Flat sessions — list events
+
+```http
+GET /v1/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/events
+  ?expand=resources,capacity
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+[List session events →](/api-reference/programs/list-session-events)
+
+## Segmented sessions — segments, then events
+
+List segments first (optionally expand activity times and capacity), then fetch events for the segment the participant selects.
+
+```http
+GET /v1/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/segments
+  ?expand=activityTimes,capacity
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+```http
+GET /v1/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/segments/{segmentId}/events
+  ?expand=resources,capacity
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+[List session segments →](/api-reference/programs/list-session-segments) · [List segment events →](/api-reference/programs/list-segment-events)
+
+Use `registrationWindowStatus` and `spotsLeft` (from `expand=capacity`) for open / waitlist / closed badges and live availability.
+
+## Related topics
+
+- [Program overview](/programs/overview)
+- [Program examples](/programs/examples)
+- [Date formats and expand](/conventions)
