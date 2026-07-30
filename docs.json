@@ -48,7 +48,7 @@
             ]
           },
           {
-            "group": "Rentals (Online Booking)",
+            "group": "Rentals",
             "pages": [
               "rentals/overview",
               "rentals/discover",
