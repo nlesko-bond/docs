@@ -1,0 +1,91 @@
+---
+title: "Rental Personalize: User Context and Eligibility"
+sidebarTitle: "Personalize"
+description: "Phase 2 of the rental booking flow — resolve participant booking windows, required products, and questionnaires after Auth SDK login."
+---
+
+Phase 2 runs after the participant logs in or creates an account with the [Auth SDK](/auth-sdk/overview). Every call in this phase needs your org `X-Api-Key` plus participant tokens (`X-BondUserAccessToken` and, preferably, `X-BondUserIdToken`). When you use generated clients from `getApiConfig()`, the SDK injects those headers for you.
+
+## Step 1 — Load user and family
+
+Fetch the current user profile. Expand family members when booking for dependents.
+
+```http
+GET /v1/organization/{organizationId}/user?expand=family,address
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+X-BondUserAccessToken: <access-token>
+X-BondUserIdToken: <id-token>
+```
+
+Use `getUserId()` from the Auth SDK when you need the numeric/string Bond user ID for path parameters.
+
+[Get current user →](/api-reference/users/get-user) · [Create family members →](/api-reference/users/create-family-members)
+
+## Step 2 — Booking information
+
+Resolve participant-specific booking context: advance windows, sequential limits, past slots, and active memberships for the selected facility and category.
+
+```http
+GET /v1/organization/{organizationId}/online-booking/user/{userId}/booking-information
+  ?startDate=2025-09-01
+  &endDate=2025-09-30
+  &categoryId={categoryId}
+  &facilityId={facilityId}
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+X-BondUserAccessToken: <access-token>
+X-BondUserIdToken: <id-token>
+```
+
+[Get booking information →](/api-reference/online-booking/get-booking-information)
+
+See also [Booking constraints](/rentals/constraints) for how advance windows and VIP access affect what you show.
+
+## Step 3 — Required products
+
+Check whether the participant meets prerequisites (memberships, passes) for the selected product, and what they still need to purchase.
+
+```http
+GET /v1/organization/{organizationId}/products/{productId}/user/{userId}/required
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+X-BondUserAccessToken: <access-token>
+X-BondUserIdToken: <id-token>
+```
+
+Surface any item with `required: true` before create-booking so checkout does not fail on eligibility.
+
+[List required products →](/api-reference/products/list-required-products)
+
+## Step 4 — Questionnaires and waivers
+
+List outstanding checkout questionnaires for the user, then fetch each questionnaire’s structure to render forms.
+
+```http
+GET /v1/organization/{organizationId}/user/{userId}/checkout-questionnaires
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+X-BondUserAccessToken: <access-token>
+X-BondUserIdToken: <id-token>
+```
+
+```http
+GET /v1/organization/{organizationId}/questionnaires/{questionnaireId}
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+X-BondUserAccessToken: <access-token>
+X-BondUserIdToken: <id-token>
+```
+
+[List checkout questionnaires →](/api-reference/questionnaires/list-checkout-questionnaires) · [Get questionnaire →](/api-reference/questionnaires/get-questionnaire)
+
+## Ready for checkout
+
+When slots, eligibility, and forms are resolved, continue to [Create booking](/rentals/create-booking) to build the server cart and hand off to hosted checkout.
+
+## Related topics
+
+- [Auth SDK overview](/auth-sdk/overview)
+- [Authenticating requests](/authentication)
+- [Rental examples](/rentals/examples)

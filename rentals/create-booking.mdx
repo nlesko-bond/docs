@@ -1,0 +1,75 @@
+---
+title: "Rental Create Booking: Cart and Hosted Checkout"
+sidebarTitle: "Create Booking"
+description: "Phase 3 of the rental booking flow — POST reservation segments into a server cart, refetch authoritative totals, and open Bond-hosted checkout."
+---
+
+Phase 3 turns the participant’s selected slots into a priced cart and completes payment on Bond-hosted checkout. The server cart is always the source of truth for prices, taxes, discounts, and payable totals — never derive totals client-side.
+
+<Note>
+  `POST /cart/{cartId}/finalize` is a future Public API surface and is **not** available for production use today. Use [hosted checkout](/cart/hosted-checkout).
+</Note>
+
+## Step 1 — Create booking (attach segments to a cart)
+
+POST reservation segments for the selected slots. Include add-ons at the reservation root or per segment as needed. The response is a `PublicOrganizationCartDto` with a `cartId`.
+
+```http
+POST /v1/organization/{organizationId}/online-booking/create
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+X-BondUserAccessToken: <access-token>
+X-BondUserIdToken: <id-token>
+Content-Type: application/json
+```
+
+[Create booking →](/api-reference/online-booking/create-booking)
+
+For request shapes (add-ons, lessons, membership-gated rentals), see [Rental examples](/rentals/examples).
+
+## Step 2 — Refetch the cart
+
+Always re-read the cart after create (and after any mutation) so your UI shows authoritative line items and totals.
+
+```http
+GET /v1/organization/{organizationId}/cart/{cartId}
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+X-BondUserAccessToken: <access-token>
+X-BondUserIdToken: <id-token>
+```
+
+[Get cart →](/api-reference/cart/get-cart) · [Cart API guide →](/cart/cart-api)
+
+## Step 3 — Optional cart edits
+
+Remove a line item or close the cart if the participant abandons or changes their selection.
+
+| Action | Method | Path |
+| --- | --- | --- |
+| Remove item | `DELETE` | `/v1/organization/{organizationId}/cart/{cartId}/cart-item/{cartItemId}` |
+| Close cart | `DELETE` | `/v1/organization/{organizationId}/cart/{cartId}` |
+
+[Remove cart item →](/api-reference/cart/remove-cart-item) · [Close cart →](/api-reference/cart/close-cart)
+
+## Step 4 — Hosted checkout
+
+Redirect the authenticated participant to Bond-hosted checkout. If they are already signed in on your domain, call Auth SDK `tokenExchange()` so the session carries over without a second login.
+
+```text
+https://bondsports.co/organization/{organizationId}/cart/{cartId}/checkout
+```
+
+```typescript
+await bondApi.tokenExchange(
+  `https://bondsports.co/organization/${organizationId}/cart/${cartId}/checkout`
+);
+```
+
+[Hosted checkout →](/cart/hosted-checkout)
+
+## Related topics
+
+- [Cart overview](/cart/overview)
+- [Auth SDK `tokenExchange`](/auth-sdk/methods#tokenexchange)
+- [Rental overview](/rentals/overview)

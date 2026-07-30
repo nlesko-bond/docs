@@ -18,16 +18,17 @@ new BondSportsApi(
 ): BondSportsApi
 ```
 
-Creates a new `BondSportsApi` instance. Call this once at the top of your application and share the instance across your codebase. All OAuth settings in `oauthConfig` are provided to you by Bond during onboarding — do not guess or derive these values.
+Creates a new `BondSportsApi` instance. Call this once at the top of your application and share the instance across your codebase. Install via `npm install https://sdk.bondsports.co/bond-sdk-latest.tgz` and import from `bond-sdk`.
 
 ### Parameters
 
 <ParamField path="oauthConfig" type="OAuthConfig" required>
-  Bond-provided OAuth 2.0 settings for your organization's hosted auth UI. Must include at minimum:
+  Bond-provided OAuth 2.0 settings for your organization's hosted auth UI:
 
-  - `authority` — the Bond authorization server URL (provided to you during onboarding, e.g. `YOUR_BOND_AUTHORITY_URL`)
-  - `clientId` — your OAuth client ID, issued by Bond
-  - Any additional redirect, scope, or response-type settings Bond configures for your integration
+  - `authority` (required) — Bond authorization server URL from onboarding
+  - `clientId` (required) — OAuth client ID issued by Bond
+  - `redirectUri` (optional) — your OAuth return URL
+  - `scopes` (optional) — e.g. `["openid", "email", "profile"]`
 </ParamField>
 
 <ParamField path="apiKey" type="string" required>
@@ -47,14 +48,17 @@ A fully configured `BondSportsApi` instance.
 Call once at application startup, before any authentication or API activity.
 
 ```typescript
+import { BondSportsApi } from 'bond-sdk';
+
 const bondApi = new BondSportsApi(
   {
-    authority: 'YOUR_BOND_AUTHORITY_URL',  // Bond-provided during onboarding
-    clientId: 'YOUR_OAUTH_CLIENT_ID',      // Bond-provided during onboarding
-    // ...other Bond-provided OAuth settings
+    authority: 'YOUR_BOND_AUTHORITY_URL',
+    clientId: 'YOUR_OAUTH_CLIENT_ID',
+    redirectUri: 'https://your-app.example.com/auth/callback',
+    scopes: ['openid', 'email', 'profile'],
   },
   'your-org-api-key',
-  'https://public.api.bondsports.co'       // optional
+  'https://public.api.bondsports.co' // optional
 );
 ```
 
@@ -210,7 +214,7 @@ async function initApp() {
 ## `getApiConfig()`
 
 ```typescript
-bondApi.getApiConfig(): Promise<Configuration>
+bondApi.getApiConfig(): Configuration
 ```
 
 Returns an OpenAPI `Configuration` object ready to pass into any generated Bond client class. The configuration includes middleware that:
@@ -228,22 +232,24 @@ None.
 
 ### Returns
 
-`Promise<Configuration>` — a fully configured OpenAPI `Configuration` with auth middleware applied.
+`Configuration` — a fully configured OpenAPI `Configuration` with auth middleware applied.
+
+### Throws
+
+Throws if no ID token is available, or if `custom:consumerDataAdded` is not `"true"` on the ID token. In the latter case, call `updateProfileDetails()` and retry.
 
 ### When to call
 
 Call once after a successful login or `parseCallback()` flow, and share the result across all generated client instances for the session's duration.
 
 ```typescript
-const config = await bondApi.getApiConfig();
+const config = bondApi.getApiConfig();
 
-// Pass to any generated Bond client
-const usersApi    = new UsersPublicApiApi(config);
+const usersApi = new UsersPublicApiApi(config);
 const programsApi = new ProgramsPublicApiApi(config);
-const cartsApi    = new CartsPublicApiApi(config);
-const bookingApi  = new OnlineBookingPublicApiApi(config);
+const cartsApi = new CartsPublicApiApi(config);
+const bookingApi = new OnlineBookingPublicApiApi(config);
 
-// All calls made through these clients are automatically authenticated
 const currentUser = await usersApi.getCurrentUser({ organizationId: 42 });
 ```
 
@@ -280,16 +286,15 @@ async function onAuthCallback() {
   const isAuthenticated = await bondApi.getAuthStatus();
   if (!isAuthenticated) return;
 
-  // Read the claim from the decoded ID token to decide whether patch is needed.
-  // (Your app decodes the stored ID token via its JWT payload.)
-  const profileComplete = checkConsumerDataAdded(); // your helper
-
-  if (!profileComplete) {
+  let config;
+  try {
+    config = bondApi.getApiConfig();
+  } catch {
+    // getApiConfig throws when custom:consumerDataAdded is not "true"
     await bondApi.updateProfileDetails();
-    // custom:consumerDataAdded is now 'true' in refreshed tokens
+    config = bondApi.getApiConfig();
   }
 
-  const config = await bondApi.getApiConfig();
   // Proceed with participant-specific API calls
 }
 ```
@@ -299,7 +304,7 @@ async function onAuthCallback() {
 ## `getUserId()`
 
 ```typescript
-bondApi.getUserId(): string | null
+bondApi.getUserId(): Promise<string>
 ```
 
 Reads the `custom:userId` claim from the stored ID token and returns it as a string. This is the participant's Bond user ID — the same value you pass as `userId` in path parameters on participant-specific endpoints such as booking-information, required-products, and create-booking.
@@ -310,25 +315,27 @@ None.
 
 ### Returns
 
-`string | null` — the participant's Bond user ID, or `null` if no ID token is currently stored.
+`Promise<string>` — the participant's Bond user ID.
+
+### Throws
+
+Throws if no ID token is available, or if the ID token has no `custom:userId` claim.
 
 ### When to call
 
 Call after `parseCallback()` resolves and `getAuthStatus()` returns `true`, whenever you need to supply `userId` to a Public API call.
 
 ```typescript
-const userId = bondApi.getUserId();
+const userId = await bondApi.getUserId();
 
-if (userId) {
-  const bookingInfo = await bookingApi.getBookingInformation({
-    organizationId: 42,
-    userId: Number(userId),
-    startDate: '2025-09-01',
-    endDate:   '2025-09-30',
-    categoryId: 7,
-    facilityId: 3,
-  });
-}
+const bookingInfo = await bookingApi.getBookingInformation({
+  organizationId: 42,
+  userId: Number(userId),
+  startDate: '2025-09-01',
+  endDate: '2025-09-30',
+  categoryId: 7,
+  facilityId: 3,
+});
 ```
 
 ---

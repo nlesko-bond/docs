@@ -1,0 +1,57 @@
+---
+title: "Cart API: Read, Edit, and Close Carts"
+sidebarTitle: "Cart API"
+description: "Use Bond Cart REST endpoints to read authoritative totals, remove line items, and close in-progress carts. Production payment uses hosted checkout."
+---
+
+The Cart APIs let you inspect and mutate a server-managed cart after [create booking](/rentals/create-booking). Display prices and totals only from `GET /cart/{cartId}`.
+
+<Note>
+  These APIs currently support online **rental** checkout. Program checkout via Public API is coming soon. Production payment completion uses [hosted checkout](/cart/hosted-checkout), not `POST /finalize`.
+</Note>
+
+## Get cart
+
+```http
+GET /v1/organization/{organizationId}/cart/{cartId}
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+X-BondUserAccessToken: <access-token>
+X-BondUserIdToken: <id-token>
+```
+
+[Get cart →](/api-reference/cart/get-cart)
+
+## Remove a line item
+
+```http
+DELETE /v1/organization/{organizationId}/cart/{cartId}/cart-item/{cartItemId}
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+X-BondUserAccessToken: <access-token>
+X-BondUserIdToken: <id-token>
+```
+
+[Remove cart item →](/api-reference/cart/remove-cart-item)
+
+## Close a cart
+
+```http
+DELETE /v1/organization/{organizationId}/cart/{cartId}
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+X-BondUserAccessToken: <access-token>
+X-BondUserIdToken: <id-token>
+```
+
+[Close cart →](/api-reference/cart/close-cart)
+
+## Finalize (not for production)
+
+`POST /v1/organization/{organizationId}/cart/{cartId}/finalize` is documented in the OpenAPI spec as a future surface. Do not rely on it in production — use [hosted checkout](/cart/hosted-checkout).
+
+## Related topics
+
+- [Cart overview](/cart/overview)
+- [Create booking](/rentals/create-booking)
+- [Hosted checkout](/cart/hosted-checkout)

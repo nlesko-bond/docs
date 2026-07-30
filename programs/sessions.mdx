@@ -1,0 +1,23 @@
+---
+title: "List Program Sessions"
+sidebarTitle: "Sessions"
+description: "List sessions for a program and expand products and pricing for registration UIs."
+---
+
+Once a participant selects a program, list its sessions. Expand products and prices when you need registration options on the same response.
+
+```http
+GET /v1/organization/{organizationId}/programs/{programId}/sessions
+  ?expand=products,products.prices
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+Check `registrationStartDate` / `registrationEndDate` for open enrollment, and `isSegmented` to decide whether to show a flat event list or navigate [segments and events](/programs/segments-events).
+
+[List sessions API →](/api-reference/programs/list-sessions) · [Examples →](/programs/examples)
+
+## Related topics
+
+- [Program overview](/programs/overview)
+- [Session products](/programs/products)

@@ -1,0 +1,85 @@
+---
+title: "Rental Discover: Portal, Products, and Schedule"
+sidebarTitle: "Discover"
+description: "Phase 1 of the rental booking flow — load portal config, list bookable products, and query available time slots without a logged-in participant."
+---
+
+Phase 1 builds the public browsing experience. Use only your org `X-Api-Key` (ideally from a BFF or server route). No Auth SDK tokens are required until the participant selects a slot and continues to personalize.
+
+Your organization ID and portal ID are provided during onboarding with Bond Customer Success. Pass them on every discover call.
+
+## Step 1 — Load the portal
+
+Fetch portal configuration to render facilities, categories, activities, defaults, views, and branding.
+
+```http
+GET /v1/organization/{organizationId}/online-booking/portals/{portalId}
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+From the response, collect `facilityId` and `categoryId` values the participant will browse.
+
+[Get portal →](/api-reference/online-booking/get-portal)
+
+## Step 2 — List bookable products
+
+For a chosen category, list online-bookable products. Filter by facility, sport, or participant type as your UI needs.
+
+```http
+GET /v1/organization/{organizationId}/category/{categoryId}/products
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+[List category products →](/api-reference/products/list-category-products)
+
+## Step 3 — Schedule settings
+
+Before querying slots, load schedule settings for the selected product. This returns valid dates, durations, and resources so you can constrain the picker.
+
+```http
+GET /v1/organization/{organizationId}/online-booking/schedule/settings
+  ?facilityId={facilityId}
+  &productId={productId}
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+[Get schedule settings →](/api-reference/online-booking/get-schedule-settings)
+
+## Step 4 — Available slots
+
+Query concrete time slots for a resource and date. Expand metadata or media when your UI needs resource details inline.
+
+```http
+GET /v1/organization/{organizationId}/online-booking/schedule
+  ?facilityId={facilityId}
+  &productId={productId}
+  &date=2025-09-15
+  &expand=metadata,media
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+[Get schedule →](/api-reference/online-booking/get-schedule)
+
+## What to collect before Phase 2
+
+When the participant selects one or more slots, keep at least:
+
+| Field | Used for |
+| --- | --- |
+| `spaceId` / resource id | Create-booking segments |
+| `productId` | Required products + booking |
+| `facilityId` | Booking information + create |
+| Slot start/end times | Reservation segments |
+| `categoryId` | Booking information filters |
+
+Next: [Personalize](/rentals/personalize) after the participant signs in with the Auth SDK.
+
+## Related topics
+
+- [Rental overview](/rentals/overview)
+- [Booking constraints](/rentals/constraints)
+- [Rental examples](/rentals/examples)

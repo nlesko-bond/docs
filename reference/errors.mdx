@@ -1,0 +1,49 @@
+---
+title: "Error Reference"
+sidebarTitle: "Error Reference"
+description: "Standard Bond Public API error envelope fields and common HTTP status codes."
+---
+
+Every error response from the Bond public API uses a consistent JSON envelope, regardless of the HTTP status code.
+
+```json
+{
+  "statusCode": 401,
+  "message": "UNAUTHORIZED",
+  "code": "UNAUTHORIZED",
+  "timestamp": "2025-09-09T11:37:18.025Z",
+  "path": "/v1/organization/123/programs"
+}
+```
+
+## Envelope fields
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `statusCode` | integer | HTTP status for the error (`400`, `401`, `403`, `404`, `422`, `429`, `500`, …) |
+| `message` | string | Human-readable summary — use during development and for error categorization |
+| `code` | string | Optional machine-readable code. Not present on every response |
+| `timestamp` | string | ISO 8601 UTC time the error was generated |
+| `path` | string | Request path that produced the error |
+
+<Note>
+  Inspect `statusCode` in the body as well as the transport status. They match, but the envelope also gives you `message` and `path` for logging and support.
+</Note>
+
+## Common status codes
+
+| Status | Typical meaning | What to do |
+| --- | --- | --- |
+| `400` | Bad request — invalid parameters or body | Fix the request shape; check required query/path fields |
+| `401` | Missing or invalid auth | Confirm `X-Api-Key` and, for participant calls, Auth SDK tokens |
+| `403` | Authenticated but not allowed | Check org key scope, user eligibility, or portal configuration |
+| `404` | Resource not found | Verify IDs (`organizationId`, `portalId`, `productId`, …) |
+| `422` | Validation failed | Read `message` / `code` for field-level issues |
+| `429` | Rate limit exceeded | Back off and retry — see [Rate limits](/reference/rate-limits) |
+| `500` | Server error | Retry with backoff; contact Bond support if persistent |
+
+## Related topics
+
+- [Conventions](/conventions#error-envelope)
+- [Authentication](/authentication)
+- [Rate limits](/reference/rate-limits)
