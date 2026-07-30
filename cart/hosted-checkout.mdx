@@ -1,0 +1,82 @@
+---
+title: "Bond Hosted Checkout: Payment and Booking Completion"
+sidebarTitle: "Hosted Checkout"
+description: "Send participants to Bond's checkout on bondsports.co to add a payment method, set a deposit, and complete their booking — no custom payment code required."
+---
+
+Bond hosted checkout is the production path for completing a booking. After you build a cart using the Cart APIs, you redirect the authenticated participant to a Bond-rendered page on `bondsports.co` where they review their order, add or select a saved payment method, configure a deposit amount if applicable, and submit payment. Bond handles the entire checkout surface — no custom payment integration, PCI scope, or finalize REST call is required from your integration.
+
+<Note>
+  The `POST /finalize` REST endpoint is a future Public API surface and is **not available for production use today**. Hosted checkout is the only supported completion path.
+</Note>
+
+---
+
+## Checkout URL
+
+Redirect — or deep-link — the logged-in participant to the following URL:
+
+```
+https://bondsports.co/organization/{organizationId}/cart/{cartId}/checkout
+```
+
+### Path segments
+
+| Segment | Description |
+|---------|-------------|
+| `{organizationId}` | Your Bond organization ID — the same value used in all Public API paths (e.g., `/v1/organization/{organizationId}/...`). |
+| `{cartId}` | The cart ID returned from `POST /online-booking/create` or confirmed via `GET /v1/organization/{organizationId}/cart/{cartId}`. |
+
+Once the participant lands on this URL, Bond renders the full checkout experience: order review, saved payment methods, deposit configuration, and payment submission.
+
+---
+
+## Integration flow
+
+<Steps>
+  <Step title="Build cart (your backend)">
+    Use the Public Cart APIs — `POST /online-booking/create` to create the booking, then `GET /v1/organization/{organizationId}/cart/{cartId}` to read the authoritative cart state — authenticated with your org `X-Api-Key`. Treat the `GET /cart` response as the single source of truth for pricing, taxes, and payable totals. Display these values verbatim in any pre-checkout summary you render on your side.
+  </Step>
+  <Step title="Authenticate participant">
+    Log the participant in or create their account using the Auth SDK (`BondSportsApi`). Bond requires a valid participant session to attach the cart to a user and display saved payment methods at checkout. If the participant is already authenticated on your site, use `tokenExchange()` when opening checkout so their session carries over seamlessly to `bondsports.co`.
+  </Step>
+  <Step title="Open checkout (participant browser)">
+    Navigate the participant to the production checkout URL — either in the same tab or a new tab. Bond renders the full order review, payment method selection, and payment submission form. No additional API calls are required from your app at this point.
+  </Step>
+  <Step title="Bond completes the booking">
+    Bond finalizes the cart, processes payment, and issues the invoice and receipt directly to the participant. Your integration does not need to make any finalize REST call — Bond handles all completion logic on the hosted page.
+  </Step>
+</Steps>
+
+---
+
+## Minimum integration
+
+<Tip>
+  If the participant is already authenticated and you have a valid `cartId`, opening the checkout URL is sufficient to complete the booking. The hosted checkout page handles everything from order review through payment confirmation.
+</Tip>
+
+---
+
+## Token exchange for seamless handoff
+
+When participants start on your own domain, their Auth SDK session is scoped to your site. Navigating them directly to `bondsports.co` without a handoff would require them to log in again — breaking the flow.
+
+To carry the session across domains seamlessly, call the Auth SDK `tokenExchange(url)` method before redirecting:
+
+- `tokenExchange(url)` exchanges the current participant session for a PKCE-secured redirect to the Bond-hosted URL, appending a `#verifier=` fragment on the return URL so Bond can establish the session on `bondsports.co` without a second login.
+- Call it with the full checkout URL as the `url` argument.
+- The method handles the redirect automatically — you do not need to manipulate the URL or tokens manually.
+
+```typescript
+// Example: hand off to hosted checkout with an active session
+await bondSportsApi.tokenExchange(
+  `https://bondsports.co/organization/${organizationId}/cart/${cartId}/checkout`
+);
+```
+
+<Note>
+  `tokenExchange` is only needed when the participant is already authenticated on your domain and you want a seamless handoff to `bondsports.co`. If you are redirecting from a sign-in flow hosted on Bond's auth UI, the session is already present and no exchange is required.
+</Note>
+
+For full method signatures and options, see the [Auth SDK methods reference](/auth-sdk/methods).

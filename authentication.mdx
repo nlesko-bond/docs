@@ -1,0 +1,121 @@
+---
+title: "Authenticating Requests"
+sidebarTitle: "Authentication"
+description: "Bond's API uses two layers of authentication: an org-level API key for all REST calls, and Auth SDK tokens for participant-specific endpoints."
+---
+
+Every request to the Bond public API must be authenticated. Bond uses a two-layer model: an org-level API key that gates all public endpoints, and participant-scoped tokens — provided by the Auth SDK — that are additionally required when a call reads or writes data on behalf of a specific user. Understanding which layer applies to each call is the first step to a correct integration.
+
+## Two-layer authentication model
+
+### Layer 1 — Org API key
+
+Include your org API key in the `X-Api-Key` header on every request. This key identifies your organization and is checked on all public endpoints, regardless of whether the call is participant-specific or not.
+
+<Warning>
+  Bond recommends keeping your API key server-side — in a backend-for-frontend (BFF), edge function, or server route — rather than embedding it in client-side JavaScript. Exposing the key in a browser bundle allows anyone who reads your source to make requests against your org's quota and data.
+</Warning>
+
+### Layer 2 — Participant tokens (Auth SDK)
+
+Participant-specific endpoints additionally require one or both of the user token headers listed below. You obtain these tokens from the Auth SDK's `getApiConfig()` method after the participant has logged in or created an account. The SDK middleware injects them automatically when you use the generated client classes.
+
+## Request headers
+
+<ParamField header="X-Api-Key" type="string" required>
+  Your organization's public API key, provided by Bond. Required on **all** public endpoints — portal discovery, products, schedule, programs, sessions, events, cart, and user calls. Use this key responsibly; Bond meters usage per org.
+</ParamField>
+
+<ParamField header="X-BondUserAccessToken" type="string">
+  A participant's OAuth access token, obtained from the Auth SDK via `getApiConfig()` after login or sign-up. Required for participant-specific reads and writes: current user profile, booking information, required products, and create booking.
+</ParamField>
+
+<ParamField header="X-BondUserIdToken" type="string">
+  A participant's OIDC ID token, obtained from the Auth SDK alongside the access token. Required for participant-specific calls. Optional when `X-BondUserAccessToken` is present — the server can resolve the ID token from the access token — but Bond recommends sending both.
+</ParamField>
+
+### Header requirements at a glance
+
+| Header | Required on | Notes |
+| --- | --- | --- |
+| `X-Api-Key` | All public endpoints | Org API key provisioned by Bond |
+| `X-BondUserAccessToken` | Participant reads/writes | From Auth SDK `getApiConfig()` |
+| `X-BondUserIdToken` | Participant reads/writes | Optional when access token is present; send both when available |
+
+## Example request
+
+The following example shows a portal bootstrap request — a public discovery call that needs only the org API key.
+
+```http
+GET /v1/organization/42/online-booking/portals/1 HTTP/1.1
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+Content-Type: application/json
+```
+
+For a participant-specific call such as fetching booking information, include all three headers:
+
+```http
+GET /v1/organization/42/online-booking/user/789/booking-information?startDate=2025-09-01&endDate=2025-09-30&categoryId=5&facilityId=3 HTTP/1.1
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+X-BondUserAccessToken: eyJraWQiOiI...
+X-BondUserIdToken: eyJraWQiOiJ...
+Content-Type: application/json
+```
+
+## Obtaining participant tokens with the Auth SDK
+
+The Auth SDK (`BondSportsApi`) manages the full participant authentication lifecycle — login, account creation, token storage, silent refresh, and logout. After a participant authenticates, call `getApiConfig()` to retrieve an OpenAPI `Configuration` object with pre-wired middleware. Pass that configuration to any generated client class (for example, `OnlineBookingPublicApiApi`, `UsersPublicApiApi`, or `CartsPublicApiApi`) and the SDK injects the correct headers on every request automatically.
+
+<Steps>
+  <Step title="Initialize the SDK">
+    Construct a `BondSportsApi` instance with your Bond-provided OAuth settings (`authority`, `clientId`), your org API key, and optionally the Public API base URL.
+
+    ```typescript
+    import { BondSportsApi } from '@bond-sports/sdk';
+    
+    const bond = new BondSportsApi(
+      { authority: 'https://auth.bondsports.co', clientId: 'your-client-id' },
+      'your-org-api-key'
+    );
+    ```
+  </Step>
+  <Step title="Redirect the participant to login">
+    Call `login()` to redirect the participant to your organization's Bond-hosted sign-in and account-creation page.
+
+    ```typescript
+    await bond.login();
+    ```
+  </Step>
+  <Step title="Exchange the callback code for tokens">
+    On the OAuth return URL, call `parseCallback()` when `code=` is present in the query string. This exchanges the authorization code for access, ID, and refresh tokens.
+
+    ```typescript
+    if (window.location.search.includes('code=')) {
+      await bond.parseCallback();
+    }
+    ```
+  </Step>
+  <Step title="Get the API configuration">
+    Call `getApiConfig()` to obtain the `Configuration` object. Pass it to any generated client class to make authenticated API calls.
+
+    ```typescript
+    const config = await bond.getApiConfig();
+    const usersApi = new UsersPublicApiApi(config);
+    const user = await usersApi.getCurrentUser({ organizationId: 42 });
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  Reuse a single `Configuration` object across all generated client instances within a session. The SDK middleware handles token refresh automatically — you do not need to call `getApiConfig()` before every request.
+</Tip>
+
+For a complete reference on Auth SDK methods — including `logout()`, `getAuthStatus()`, `getUserId()`, and `tokenExchange()` — see the [Auth SDK overview](/auth-sdk/overview).
+
+## API key provisioning
+
+<Note>
+  API keys are provisioned per organization. Contact [Bond Customer Success](mailto:customersuccess@bondsports.co) to receive your org API key and to complete the Auth SDK onboarding process, including your branded hosted auth UI and OAuth client configuration.
+</Note>

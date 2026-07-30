@@ -1,0 +1,75 @@
+---
+title: "Program APIs: Discover Programs, Sessions, and Events"
+sidebarTitle: "Overview"
+description: "Bond Program APIs: read-only endpoints for programs, sessions, segments, products, and events. Build listing pages, registration flows, and calendars."
+---
+
+Bond's Program APIs give you read-only access to everything an organization publishes for public discovery — programs, sessions, segments, events, and registration products. You authenticate each request with your organization's `X-Api-Key`, call the endpoints you need, and shape the response data into whatever experience you're building. No writes, no side effects: these endpoints are purely for discovery.
+
+## What you can build
+
+- **Program listing pages** — filter by sport, type, gender, level, and date range to surface the right programs for your audience
+- **Registration flows** — walk participants from program discovery through session selection to product checkout, with pricing and eligibility details baked in
+- **Event calendars** — pull individual event occurrences with start/end times, capacity, and resource information to populate a calendar or schedule view
+- **Segmented-session browsers** — navigate programs with structured weekly or divisional breakdowns using the segments and segment-events endpoints
+
+## Available endpoints
+
+All six Program API endpoints share the base URL `https://public.api.bondsports.co` and the path prefix `/v1/organization/{organizationId}/`:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/v1/organization/{organizationId}/programs` | List and filter programs for an organization |
+| `GET` | `/v1/organization/{organizationId}/programs/{programId}/sessions` | List sessions for a program |
+| `GET` | `/v1/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/products` | List sellable products for a session |
+| `GET` | `/v1/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/segments` | List segments within a segmented session |
+| `GET` | `/v1/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/events` | List events for a non-segmented session |
+| `GET` | `/v1/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/segments/{segmentId}/events` | List events for a specific segment |
+
+## Data model
+
+Bond organizes program data in a clear hierarchy. A **Program** is the top-level entity — a pickleball clinic series, a youth soccer league, a swim camp. Each program contains one or more **Sessions**, which represent a specific run of that program (e.g., a fall session, a morning cohort). Sessions can be flat or structured:
+
+- **Flat sessions** expose **Events** directly — individual class occurrences you can list and display on a calendar.
+- **Segmented sessions** group events into **Segments** (weeks, divisions, or cohorts). You navigate to a segment first, then pull its events.
+
+Attached to each session are **Products** — the sellable registrations, passes, and add-ons participants purchase to enroll. Products carry price tiers, eligibility requirements, and membership-based discounts.
+
+```text
+Program
+└── Session (isSegmented: false)
+│   ├── Events
+│   └── Products (registrations, passes, add-ons)
+└── Session (isSegmented: true)
+    ├── Segment (Week 1, Division A, …)
+    │   └── Events
+    ├── Segment (Week 2, …)
+    │   └── Events
+    └── Products
+```
+
+Use the `expand` query parameter to embed nested resources in a single request — for example, `expand=sessions.products.prices` fetches programs with their sessions, products, and price tiers all in one call.
+
+## Explore the endpoints
+
+<CardGroup cols={2}>
+  <Card title="Programs" icon="list" href="/programs/programs">
+    List and filter programs by sport, type, gender, level, and date range. Supports `expand` for sessions and products.
+  </Card>
+
+  <Card title="Sessions" icon="calendar" href="/programs/sessions">
+    List sessions for a program with filters and expand options for products and pricing.
+  </Card>
+
+  <Card title="Products" icon="tag" href="/programs/products">
+    Fetch registrations, passes, and add-ons for a session — with price tiers and entitlement discounts.
+  </Card>
+
+  <Card title="Segments & Events" icon="clock" href="/programs/segments-events">
+    Browse segments and individual event occurrences with capacity and resource details.
+  </Card>
+</CardGroup>
+
+<Note>
+  **Shared path prefix:** Every Bond Public API endpoint uses the `/v1/organization/{organizationId}/...` path prefix. The `organizationId` is your Bond organization identifier and appears in every path.
+</Note>

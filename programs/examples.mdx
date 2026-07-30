@@ -1,0 +1,172 @@
+---
+title: "Program API Examples: Search, List, and Navigate Data"
+sidebarTitle: "Examples"
+description: "Ready-to-use Program API queries for searching programs, listing products with pricing, fetching events with capacity, and navigating segmented sessions."
+---
+
+These examples show you common Program API request patterns in full HTTP format. Copy them directly into your HTTP client, replace the IDs and API key, and start exploring your organization's data. The worked walkthrough at the bottom shows you how to chain these calls together into a complete program-discovery flow.
+
+---
+
+## Example 1: Search programs — pickleball clinics this fall with sessions
+
+Filter the program catalog to clinics tagged with pickleball, running in fall 2025, and embed all sessions in the same response. Setting `itemsPerPage=50` ensures you get a full page of results in one call.
+
+```http
+GET /v1/organization/42/programs
+  ?programTypes=clinic
+  &sports=pickleball
+  &startDate=2025-09-01
+  &endDate=2025-12-31
+  &expand=sessions
+  &itemsPerPage=50
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+**When to use this:** Rendering a program listing page filtered by sport and season. The embedded `sessions` array lets you show session dates, registration windows, and facility names without additional requests.
+
+---
+
+## Example 2: Get sessions for a program with product pricing
+
+Retrieve all sessions for a known program and embed their sellable products along with full price tier details. This is the call to make once a participant taps into a program card on your listing page.
+
+```http
+GET /v1/organization/42/programs/987/sessions
+  ?expand=products,products.prices
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+**When to use this:** Building a session picker with pricing visible alongside registration options. The nested `products.prices` array gives you every price tier (early-bird, standard, late) in a single response so you can render the right price for the current date.
+
+---
+
+## Example 3: Get all events for a session with resources and capacity
+
+Pull every event occurrence for a non-segmented session and expand both resources (courts, fields, rooms) and capacity (spots left). Use this to populate a calendar view or display a session schedule with live availability.
+
+```http
+GET /v1/organization/42/programs/987/sessions/654/events
+  ?expand=resources,capacity
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+**When to use this:** Rendering a session calendar or schedule page where participants want to see exactly where each class meets and how many spots remain. The `spotsLeft` field from `expand=capacity` lets you show "3 spots left" badges in real time.
+
+---
+
+## Example 4: Get segment events for Week 1 only
+
+For a segmented session, fetch the events belonging to a single segment (here, segment `655` representing Week 1). Because you're scoping to a specific segment, no date filter is needed — all events in the segment are returned.
+
+```http
+GET /v1/organization/42/programs/987/sessions/654/segments/655/events
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+**When to use this:** Displaying the schedule for a single week or division within a league or multi-week camp. After listing segments (see the [Segments & Events](/programs/segments-events) page), let the participant select a segment and then call this endpoint to show its specific events.
+
+---
+
+## Example 5: Paginate programs — page 2
+
+When your organization has more programs than fit on one page, use the `page` parameter to step through results. This request fetches the second page of 30 programs.
+
+```http
+GET /v1/organization/42/programs?page=2&itemsPerPage=30
+Host: public.api.bondsports.co
+X-Api-Key: your-org-api-key
+```
+
+**When to use this:** Implementing "load more" or numbered pagination on a program listing page. Check `meta.totalPages` in the first response to know how many pages exist before rendering page controls.
+
+---
+
+## Worked walkthrough: Full program discovery flow
+
+The following walkthrough shows you how to chain Program API calls together to move a participant from a blank listing page all the way to a populated checkout. Each step builds on the data returned by the previous one.
+
+<Steps>
+  <Step title="List programs">
+    Start by fetching the program catalog for your organization. Apply any filters your UI supports — sport, type, season — and embed sessions so you have everything you need to render program cards.
+
+    ```http
+    GET /v1/organization/42/programs
+      ?programTypes=clinic
+      &sports=pickleball
+      &startDate=2025-09-01
+      &endDate=2025-12-31
+      &expand=sessions
+      &itemsPerPage=50
+    Host: public.api.bondsports.co
+    X-Api-Key: your-org-api-key
+    ```
+
+    From the response, read `data[].id` (program IDs) and `data[].sessions[].id` (session IDs) to populate your listing. Display program name, sport, type, and the earliest session start date.
+  </Step>
+  <Step title="Select a program and list its sessions">
+    When a participant taps a program card, fetch full session details — including products and pricing — so you can render a session picker with registration options.
+
+    ```http
+    GET /v1/organization/42/programs/987/sessions
+      ?expand=products,products.prices
+    Host: public.api.bondsports.co
+    X-Api-Key: your-org-api-key
+    ```
+
+    Check each session's `registrationStartDate` and `registrationEndDate` to determine which sessions are currently open for enrollment. Use `isSegmented` to know whether to show a flat event list or navigate through segments.
+  </Step>
+  <Step title="List products for the chosen session">
+    Once the participant selects a session, fetch its products directly to render the full registration purchase panel — especially if you need accounting codes or entitlement discounts that weren't included in the sessions response.
+
+    ```http
+    GET /v1/organization/42/programs/987/sessions/654/products
+      ?expand=prices,entitlementDiscounts,requiredProducts
+    Host: public.api.bondsports.co
+    X-Api-Key: your-org-api-key
+    ```
+
+    Display each product's `name`, its active price tier (match the current date against each price's `startDate`/`endDate`), and any membership discounts from `entitlementDiscounts`. Use the tier's `currency` field to render the amount in the correct currency.
+  </Step>
+  <Step title="Show events for the session">
+    Display the session schedule so participants know exactly when classes meet, where, and how many spots remain.
+
+    **For a non-segmented session:**
+
+    ```http
+    GET /v1/organization/42/programs/987/sessions/654/events
+      ?expand=resources,capacity
+    Host: public.api.bondsports.co
+    X-Api-Key: your-org-api-key
+    ```
+
+    **For a segmented session — list segments first:**
+
+    ```http
+    GET /v1/organization/42/programs/987/sessions/654/segments
+      ?expand=activityTimes,capacity
+    Host: public.api.bondsports.co
+    X-Api-Key: your-org-api-key
+    ```
+
+    Then fetch events for the segment the participant selects:
+
+    ```http
+    GET /v1/organization/42/programs/987/sessions/654/segments/655/events
+      ?expand=resources,capacity
+    Host: public.api.bondsports.co
+    X-Api-Key: your-org-api-key
+    ```
+
+    Use each event's `registrationWindowStatus` to show open, waitlist, or closed badges. Use `spotsLeft` to display live availability counts.
+  </Step>
+  <Step title="Proceed to checkout">
+    With the program, session, product, and event data in hand, you now have everything you need to initiate a registration. Pass the selected product ID into your cart creation flow. Bond's cart and checkout APIs handle the rest — pricing, payment, and enrollment confirmation.
+
+    See the [Products](/programs/products) page for full field documentation on the product object, and refer to Bond's Cart and Checkout documentation for the next steps in the registration flow.
+  </Step>
+</Steps>

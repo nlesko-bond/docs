@@ -1,0 +1,84 @@
+---
+title: "Booking Constraints, Advance Windows, and Discounts"
+sidebarTitle: "Constraints"
+description: "Understand minimum booking notice, advance access windows, VIP booking windows, and membership discounts so your UI can surface them before checkout."
+---
+
+Before a slot reaches `CreateBookingDto`, Bond validates it against several org-configured constraints. If your UI surfaces these constraints clearly — disabling ineligible slots and explaining why — participants have a smooth, rejection-free experience. If you skip this step, participants encounter confusing server errors after investing time in selecting and configuring their booking. This guide explains each constraint, where to read it, and how to apply it in your UI.
+
+---
+
+## Minimum Booking Notice
+
+The `minimumBookingNotice` setting defines the minimum lead time — in minutes — required between the current moment and a slot's start time. If a participant attempts to book a slot that starts sooner than this window, Bond will reject the `CreateBookingDto` request.
+
+You receive this value in the `settings.minimumBookingNotice` field returned by the [booking information endpoint](/rentals/personalize#get-booking-information) (after login) and in schedule availability metadata.
+
+**How to apply it in your UI:**
+
+- Filter slots client-side before displaying them: only enable a slot for selection when `slot.startTime > now + minimumBookingNotice`.
+- For same-day slots that fall within the notice window, show them as "unavailable" rather than hiding them — this communicates that the slot exists but cannot be booked on short notice.
+- Display a human-readable minimum notice message near the date/time picker (e.g., "Bookings require at least 2 hours advance notice").
+- Common values vary by organization and product: 60 minutes, 2 hours, 24 hours.
+
+<Tip>
+  Filtering slots client-side based on `minimumBookingNotice` is cheaper than discovering the constraint at create-booking time. The booking information endpoint is the right place to read this value; call it immediately after the participant identifies themselves.
+</Tip>
+
+---
+
+## Advance Access Windows
+
+The advance access window defines how far ahead a participant can book. Slots that fall beyond this window are visible in the schedule response — meaning `isAvailable` may appear true — but Bond will reject an attempt to book them until the window opens.
+
+**How to apply it in your UI:**
+
+- Check each slot's `bookableFrom` field against the current time before enabling the "Book" button for that slot.
+- When a slot is visible but not yet open, display a "Bookable from [date]" message so participants know when to return rather than assuming the slot is full.
+- Do not hide future slots — visibility builds trust and lets participants plan ahead. Disable only the booking action itself until the window opens.
+- The standard advance window applies to all participants unless a VIP override is in effect (see below).
+
+---
+
+## VIP Advance Access Windows
+
+Certain membership tiers receive an extended advance booking window. A VIP member can book slots earlier than the standard window allows — this is configured per organization and per product, and it is resolved automatically when you pass the participant's `userId` and Auth SDK JWT headers in schedule and booking information calls.
+
+**Behavior and UI guidance:**
+
+- VIP access is member-specific. It applies only after the participant is identified — you cannot resolve it during anonymous browsing.
+- Pass `userId` and the Auth SDK headers in your schedule endpoint calls so the API returns the correct window for that participant.
+- If the participant's advance window differs from the public window, update your date picker and slot availability display to reflect their earlier access date.
+- Non-logged-in browsing always shows the public/standard advance window. After login, re-query schedule settings and slots with the participant's `userId` to surface any VIP window they hold.
+
+<Note>
+  VIP advance windows are a server-side concern — your UI does not need to know which membership tier grants VIP access. Simply pass `userId` in your schedule calls and let Bond return the correct window in the response. If the window changes after login, re-render your date picker with the updated valid date range.
+</Note>
+
+---
+
+## Membership and Entitlement Discounts
+
+Bond supports two categories of booking-time discounts that reduce the cart price automatically when eligibility is met. In both cases, the discount is calculated server-side and reflected in the cart response — your UI never needs to compute it.
+
+### Membership discounts
+
+Applied when the participant holds an active membership that grants a rate reduction on the product they are booking. The membership is included as eligibility context — not as a purchase line — in `requiredProducts[]` on the create booking request. After Bond creates the booking, the cart response reflects the discounted total.
+
+- Do not re-price the slot based on membership status in your UI; show only the estimated slot price from the schedule response as a pre-discount indication.
+- The authoritative discounted price appears in the `GET /cart/{cartId}` response after you create the booking.
+
+### Questionnaire / entitlement discounts
+
+Applied when specific questionnaire answers qualify the participant for a reduced rate — for example, age-based pricing or residency discounts. These answers are submitted via the [questionnaire endpoint](/rentals/personalize#get-questionnaire-structure) before calling `CreateBookingDto`. Bond resolves the resulting entitlement server-side and applies the discount automatically.
+
+- Collect and submit questionnaire answers before calling create booking, not after.
+- The discounted total appears in the cart response, not in the schedule slot price.
+
+<Warning>
+  **Never calculate discounts or totals client-side.** Always treat `GET /cart/{cartId}` as the authoritative source for prices, discounts, membership credits, taxes, and payable totals. Show line items from the cart response verbatim in your checkout UI — do not re-derive, round, or aggregate them yourself. Doing so risks displaying incorrect amounts to participants.
+</Warning>
+
+<Tip>
+  Display a "final price will be calculated after booking" note near slot prices in your discovery UI when the participant is logged in and holds a membership. This sets accurate expectations before the cart is created and the real discount is applied.
+</Tip>

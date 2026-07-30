@@ -1,0 +1,235 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "luma",
+  "name": "Bond Sports Developer Docs",
+  "colors": {
+    "primary": "#0d4774",
+    "light": "#1a5a8a",
+    "dark": "#092d4a"
+  },
+  "favicon": "https://res.cloudinary.com/rcenter/image/upload/v1784141483/lre9h3naexhr3bmqvxi3.png",
+  "logo": {
+    "light": "https://res.cloudinary.com/rcenter/image/upload/v1721144755/zkyczqyy5axs6fvan0ex.png",
+    "dark": "https://res.cloudinary.com/rcenter/image/upload/v1721144755/zkyczqyy5axs6fvan0ex.png"
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Support",
+        "href": "mailto:customersuccess@bondsports.co"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "API Reference",
+      "href": "/api-reference/online-booking/get-portal"
+    }
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get Started",
+        "pages": [
+          "introduction",
+          "authentication",
+          "conventions",
+          "reference/rate-limits"
+        ]
+      },
+      {
+        "group": "API Reference",
+        "pages": [
+          {
+            "group": "Auth SDK",
+            "pages": [
+              "auth-sdk/overview",
+              "auth-sdk/methods"
+            ]
+          },
+          {
+            "group": "Online Booking",
+            "pages": [
+              "rentals/overview",
+              "rentals/constraints",
+              "rentals/examples",
+              "api-reference/online-booking/get-portal",
+              "api-reference/online-booking/get-schedule-settings",
+              "api-reference/online-booking/get-schedule",
+              "api-reference/online-booking/get-booking-information",
+              "api-reference/online-booking/create-booking"
+            ]
+          },
+          {
+            "group": "Programs",
+            "pages": [
+              "programs/overview",
+              "programs/examples",
+              "api-reference/programs/list-programs",
+              "api-reference/programs/list-sessions",
+              "api-reference/programs/list-session-events",
+              "api-reference/programs/list-session-products",
+              "api-reference/programs/list-session-segments",
+              "api-reference/programs/list-segment-events"
+            ]
+          },
+          {
+            "group": "Products",
+            "pages": [
+              "api-reference/products/list-category-products",
+              "api-reference/products/list-required-products"
+            ]
+          },
+          {
+            "group": "Questionnaires",
+            "pages": [
+              "api-reference/questionnaires/get-questionnaire",
+              "api-reference/questionnaires/list-checkout-questionnaires"
+            ]
+          },
+          {
+            "group": "Cart",
+            "pages": [
+              "cart/overview",
+              "cart/hosted-checkout",
+              "api-reference/cart/get-cart",
+              "api-reference/cart/close-cart",
+              "api-reference/cart/remove-cart-item",
+              "api-reference/cart/finalize-cart"
+            ]
+          },
+          {
+            "group": "Users",
+            "pages": [
+              "api-reference/users/get-user",
+              "api-reference/users/create-family-members",
+              "api-reference/users/list-user-identifiers"
+            ]
+          }
+        ]
+      },
+      {
+        "group": "Changelog",
+        "pages": [
+          "changelog/overview"
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "x": "https://x.com/bond_sports",
+      "linkedin": "https://www.linkedin.com/company/bond-sports",
+      "facebook": "https://www.facebook.com/profile.php?id=100063893628335",
+      "website": "https://facilities.bondsports.co/",
+      "instagram": "https://www.instagram.com/bond_sports"
+    }
+  },
+  "background": {
+    "decoration": "gradient"
+  },
+  "appearance": {
+    "default": "light",
+    "strict": true
+  },
+  "fonts": {
+    "heading": {
+      "family": "Plus Jakarta Sans"
+    },
+    "body": {
+      "family": "Montserrat"
+    }
+  },
+  "api": {
+    "openapi": "https://public.api.bondsports.co/public-api/bond-public-api.json",
+    "playground": {
+      "display": "interactive"
+    },
+    "examples": {
+      "prefill": true,
+      "autogenerate": true
+    }
+  },
+  "redirects": [
+    {
+      "source": "/rentals/discover",
+      "destination": "/rentals/overview",
+      "permanent": true
+    },
+    {
+      "source": "/rentals/personalize",
+      "destination": "/rentals/overview",
+      "permanent": true
+    },
+    {
+      "source": "/rentals/create-booking",
+      "destination": "/rentals/overview",
+      "permanent": true
+    },
+    {
+      "source": "/programs/programs",
+      "destination": "/programs/overview",
+      "permanent": true
+    },
+    {
+      "source": "/programs/sessions",
+      "destination": "/programs/overview",
+      "permanent": true
+    },
+    {
+      "source": "/programs/products",
+      "destination": "/programs/overview",
+      "permanent": true
+    },
+    {
+      "source": "/programs/segments-events",
+      "destination": "/programs/overview",
+      "permanent": true
+    },
+    {
+      "source": "/cart/cart-api",
+      "destination": "/cart/overview",
+      "permanent": true
+    },
+    {
+      "source": "/customers/user-profile",
+      "destination": "/api-reference/users/get-user",
+      "permanent": true
+    },
+    {
+      "source": "/customers/family-members",
+      "destination": "/api-reference/users/create-family-members",
+      "permanent": true
+    },
+    {
+      "source": "/customers/user-identifiers",
+      "destination": "/api-reference/users/list-user-identifiers",
+      "permanent": true
+    },
+    {
+      "source": "/reference/errors",
+      "destination": "/conventions",
+      "permanent": true
+    },
+    {
+      "source": "/reference/enumerations",
+      "destination": "/conventions",
+      "permanent": true
+    }
+  ],
+  "contextual": {
+    "options": [
+      "copy",
+      "assistant",
+      "view",
+      "download-spec",
+      "chatgpt",
+      "claude",
+      "mcp",
+      "cursor"
+    ],
+    "display": "header"
+  },
+  "markdown": {
+    "schema": true
+  }
+}

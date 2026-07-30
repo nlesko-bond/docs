@@ -1,0 +1,58 @@
+---
+title: "Cart and Checkout: Build and Complete Orders with Bond"
+sidebarTitle: "Overview"
+description: "Bond's cart system spans the Cart APIs for reading and mutating the server cart, and Bond-hosted checkout on bondsports.co for payment and completion. "
+---
+
+Bond's cart system is the bridge between a selected booking and a completed, paid reservation. The server cart is always the source of truth for pricing, taxes, discounts, and payable totals — your integration reads from it, not the other way around. You build and inspect the cart through the Cart APIs, and you hand the participant off to Bond's hosted checkout on `bondsports.co` to enter a payment method and complete the transaction.
+
+<Note>
+  Currently these APIs only support online rental checkout. Program checkout is coming soon.
+</Note>
+
+## Two surfaces
+
+Bond exposes two distinct surfaces for cart work:
+
+- **Cart APIs** — REST endpoints for reading the full cart, removing individual line items, and closing an in-progress cart. These run server-to-server using your org `X-Api-Key`.
+- **Bond hosted checkout** — A Bond-rendered page on `bondsports.co` where participants review their order, add a payment method, configure a deposit, and submit payment. No custom payment integration is required on your side.
+
+<Note>
+  The server cart is the authoritative source for all prices, taxes, and payable totals. Never derive these values client-side — always read them from `GET /cart/{cartId}`.
+</Note>
+
+## Cart lifecycle
+
+<Steps>
+  <Step title="Create booking">
+    Call `POST /v1/organization/{organizationId}/online-booking/create` with your selected participant, slots, add-ons, and required products. The response includes the newly created `PublicOrganizationCartDto` with an `id` you will use for all subsequent cart operations.
+  </Step>
+  <Step title="Refetch cart">
+    Call `GET /v1/organization/{organizationId}/cart/{cartId}` to retrieve the authoritative cart state: line items, discounts, taxes, and payable totals. Use this response — not the create-booking response — to render pricing in your UI.
+  </Step>
+  <Step title="Remove or close items as needed">
+    If the participant wants to adjust their order, use `DELETE /cart/{cartId}/cart-item/{cartItemId}` to remove a line item, or `DELETE /cart/{cartId}` to close the entire cart and start fresh. Always refetch the cart after any mutation before updating your UI.
+  </Step>
+  <Step title="Send the participant to hosted checkout">
+    Redirect the authenticated participant to the Bond hosted checkout URL on `bondsports.co`. If the participant started on your domain, use the Auth SDK `tokenExchange()` method to carry their session across seamlessly.
+  </Step>
+  <Step title="Bond handles payment and completion">
+    Bond renders the order review, saved payment methods, and payment submission. Once the participant pays, Bond finalizes the cart and issues the invoice and receipt. No additional REST call is required from your integration.
+  </Step>
+</Steps>
+
+<Warning>
+  Never derive prices client-side. `GET /cart/{cartId}` is always the authoritative source for totals, taxes, discounts, and the minimum payable amount. Display values verbatim from the cart response.
+</Warning>
+
+## Explore the cart surfaces
+
+<CardGroup cols={2}>
+  <Card title="Cart API" icon="cart-shopping" href="/cart/cart-api">
+    Read the full cart, remove individual line items, and close an in-progress cart using the REST Cart APIs.
+  </Card>
+
+  <Card title="Hosted Checkout" icon="credit-card" href="/cart/hosted-checkout">
+    Send participants to Bond's hosted checkout page on bondsports.co for payment, deposit configuration, and booking completion.
+  </Card>
+</CardGroup>

@@ -1,0 +1,90 @@
+---
+title: "Rental APIs: Build Custom Space and Lesson Booking Flows"
+sidebarTitle: "Overview"
+description: "Bond Rental APIs let you build custom booking flows for spaces, lessons, and rentals in three phases: Discover, Personalize, and Checkout."
+---
+
+Bond Rental APIs give you everything you need to build a fully branded, end-to-end online booking experience for spaces, lessons, and rentals — without relying on Bond-hosted UI. You choose the look, the UX flow, and the level of customization; Bond handles availability, scheduling rules, pricing, discounts, and cart management behind the scenes.
+
+The flow is intentionally sequential. You can render a public browsing experience before a participant ever logs in, then layer in participant-aware personalization after authentication, and finally create and hand off a priced cart for checkout. Each phase unlocks the next.
+
+## The Three-Phase Flow
+
+<Steps>
+  <Step title="Phase 1 — Discover: Browse, filter, and select a slot">
+    Use the discovery APIs to render the public browsing path before the participant commits or logs in. Each portal is scoped to your `organizationId` and returns the facilities, categories, activities, and views your organization has configured.
+
+    The three steps in this phase are:
+    - **Portal** — load portal configuration: facilities, categories, activities, defaults, views, and branding
+    - **Products** — list online-bookable products for a category, with filters for facility, sport, and participant
+    - **Schedule** — fetch valid dates, durations, and resources for a product, then query the specific time slots available per resource
+
+    You do not need a logged-in participant to complete Phase 1. Use your org API key from a trusted server or BFF.
+  </Step>
+
+  <Step title="Phase 2 — Personalize: Make the flow participant-aware">
+    After the participant logs in or creates an account with the Auth SDK, use their identity to resolve eligibility, detect conflicts, surface required purchases, and load any outstanding forms or waivers.
+
+    The four steps in this phase are:
+    - **User & family** — load the logged-in customer profile; list or create family members
+    - **Booking information** — fetch participant-specific booking context: past slots, active memberships, advance window, and sequential booking limits
+    - **Required products** — determine whether the participant satisfies prerequisites (memberships, passes) and what they still need to purchase
+    - **Questionnaires** — retrieve outstanding forms or waivers; load question structure for rendering
+
+    All Phase 2 endpoints require Auth SDK user tokens (`X-BondUserIdToken` and `X-BondUserAccessToken`).
+  </Step>
+
+  <Step title="Phase 3 — Checkout: Create, review, and finalize the cart">
+    Once you know the participant, their selected slots, any add-ons, required purchases, and questionnaire answers, you are ready to create the booking. The server cart is always the source of truth for prices, taxes, and totals.
+
+    The steps in this phase are:
+    - **Create booking** — POST reservation segments into a new or existing cart; returns a `PublicOrganizationCartDto`
+    - **Get cart** — refetch the authoritative cart: line items, discounts, taxes, and payable totals
+    - **Hosted checkout** — redirect the participant to `bondsports.co/organization/{organizationId}/cart/{cartId}/checkout` for payment and completion
+
+    Never derive prices or totals client-side — always read them from `GET /cart/{cartId}`.
+  </Step>
+</Steps>
+
+## All Rental API Steps at a Glance
+
+The table below maps each of the 13 steps to its API path and the question it answers.
+
+| Phase | Step | Path | What it answers |
+|-------|------|------|-----------------|
+| Discover | 1 — Portal | `/v1/organization/{orgId}/online-booking/portals/{portalId}` | What facilities, categories, and activities are available? |
+| Discover | 2 — Products | `/v1/organization/{orgId}/category/{categoryId}/products` | Which products can be booked for this category? |
+| Discover | 3 — Schedule settings | `/v1/organization/{orgId}/online-booking/schedule/settings` | What dates, durations, and resources are valid for this product? |
+| Discover | 4 — Schedule slots | `/v1/organization/{orgId}/online-booking/schedule` | Which specific time slots are available per resource? |
+| Personalize | 5 — User & family | `/v1/organization/{orgId}/user` · `/v1/organization/{orgId}/user/family/members` | Who is the participant? Are there family members? |
+| Personalize | 6 — Booking info | `/v1/organization/{orgId}/online-booking/user/{userId}/booking-information` | What booking windows and limits apply to this participant? |
+| Personalize | 7 — Required products | `/v1/organization/{orgId}/products/{productId}/user/{userId}/required` | Does the participant satisfy eligibility? What must they buy? |
+| Personalize | 8 — Questionnaires | `/v1/organization/{orgId}/user/{userId}/checkout-questionnaires` · `/v1/organization/{orgId}/questionnaires/{questionnaireId}` | What forms or waivers still need to be completed? |
+| Checkout | 9 — Create booking | `/v1/organization/{orgId}/online-booking/create` | Create reservation segments and attach to cart |
+| Checkout | 10 — Get cart | `/v1/organization/{orgId}/cart/{cartId}` | What is the authoritative price, taxes, and total? |
+| Checkout | 11 — Remove item (if needed) | `/v1/organization/{orgId}/cart/{cartId}/cart-item/{cartItemId}` | Remove a line item from the cart |
+| Checkout | 12 — Close cart (if needed) | `/v1/organization/{orgId}/cart/{cartId}` | Abandon or clear the current cart |
+| Checkout | 13 — Finalize (future) | `/v1/organization/{orgId}/cart/{cartId}/finalize` | Future REST finalize — use hosted checkout in production today |
+
+## Explore the Rental API Guides
+
+<CardGroup cols={3}>
+  <Card title="Discover" icon="magnifying-glass" href="/rentals/discover">
+    Phase 1: load portal config, list products, fetch schedule settings, and query available time slots.
+  </Card>
+  <Card title="Personalize" icon="user" href="/rentals/personalize">
+    Phase 2: load booking information, check required products, and retrieve checkout questionnaires after login.
+  </Card>
+  <Card title="Create Booking" icon="cart-shopping" href="/rentals/create-booking">
+    Phase 3: POST reservation segments, build the cart, and hand off to hosted checkout.
+  </Card>
+</CardGroup>
+
+<CardGroup cols={2}>
+  <Card title="Constraints" icon="shield-check" href="/rentals/constraints">
+    Understand advance windows, minimum booking notice, VIP access, and membership discounts.
+  </Card>
+  <Card title="Examples" icon="code" href="/rentals/examples">
+    End-to-end walkthroughs for anonymous browsing, member-aware booking, add-ons, lessons, and membership-gated rentals.
+  </Card>
+</CardGroup>

@@ -1,0 +1,174 @@
+---
+title: "Bond Auth SDK: Participant Login and Account Creation"
+sidebarTitle: "Overview"
+description: "The Bond Auth SDK (BondSportsApi) handles OAuth 2.0 PKCE login, token management, and typed Public API clients for participant-specific calls."
+---
+
+The Bond Auth SDK is a browser library centered on the `BondSportsApi` class. It wraps OAuth 2.0 Authorization Code + PKCE, stores tokens in browser storage, and exposes typed Public API clients generated from Bond's OpenAPI spec. When a participant calls `login()`, they are redirected to your organization's Bond-hosted sign-in and account-creation page — a custom, brandable UI that Bond sets up with you. Once authenticated, `getApiConfig()` returns a pre-configured OpenAPI `Configuration` object that injects the right auth headers on every request automatically. You never need to wire auth headers by hand.
+
+<Note>
+  The Auth SDK is provisioned per organization. To enable it, contact Bond Customer
+  Success at [customersuccess@bondsports.co](mailto:customersuccess@bondsports.co).
+  They will walk you through onboarding, your branded hosted auth UI, OAuth client
+  settings, your public API key, and the integration steps for your environment.
+</Note>
+
+You can download the SDK package directly:
+
+```
+https://sdk.bondsports.co/bond-sdk-latest.tgz
+```
+
+---
+
+## Initialization
+
+Instantiate `BondSportsApi` once at the top of your application. All three Bond-provided values — `authority`, `clientId`, and the rest of the OAuth config — are delivered to you during onboarding. The `apiEndpoint` argument is optional and defaults to `https://public.api.bondsports.co`.
+
+```typescript
+const bondApi = new BondSportsApi(
+  {
+    authority: 'YOUR_BOND_AUTHORITY_URL',  // Bond-provided during onboarding
+    clientId: 'YOUR_OAUTH_CLIENT_ID',      // Bond-provided during onboarding
+    // ...other Bond-provided OAuth settings
+  },
+  'your-org-api-key',
+  'https://public.api.bondsports.co'       // optional, this is the default
+);
+```
+
+<Warning>
+  Keep your org API key server-side whenever possible. Exposing it in client-side
+  bundles makes it visible to anyone who inspects your page. Use a backend-for-frontend
+  (BFF) or server-side environment variable to hold the key and proxy authenticated
+  requests when your architecture allows it.
+</Warning>
+
+---
+
+## Login Flow
+
+The complete participant authentication flow runs in two browser navigations: a redirect to Bond's hosted auth UI, and a redirect back to your OAuth return URL. Walk through the full sequence below.
+
+<Steps>
+  <Step title="Trigger login">
+    Call `bondApi.login()`. The SDK initiates the PKCE flow and redirects the participant's browser to the Bond-hosted sign-in and account-creation page for your organization.
+
+    ```typescript
+    await bondApi.login();
+    // Browser navigates away — execution does not continue here
+    ```
+  </Step>
+
+  <Step title="Participant authenticates">
+    On the Bond-hosted page, the participant signs in to an existing account or creates a new one. This page is branded per your organization's configuration and managed entirely by Bond.
+  </Step>
+
+  <Step title="Bond redirects back with an authorization code">
+    After successful authentication, Bond redirects the participant back to your configured OAuth return URL with a `code=` parameter in the query string, for example:
+
+    ```
+    https://your-app.example.com/auth/callback?code=abc123&state=xyz
+    ```
+  </Step>
+
+  <Step title="Exchange the code for tokens">
+    On your OAuth return URL page, call `bondApi.parseCallback()` to exchange the authorization code for access, ID, and refresh tokens. The SDK stores them automatically.
+
+    ```typescript
+    // On your /auth/callback route:
+    await bondApi.parseCallback();
+    ```
+  </Step>
+
+  <Step title="Confirm the session is active">
+    Call `bondApi.getAuthStatus()` to verify the session is valid before rendering authenticated UI or making API calls.
+
+    ```typescript
+    const isAuthenticated = await bondApi.getAuthStatus();
+    if (isAuthenticated) {
+      // Safe to render authenticated content
+    }
+    ```
+  </Step>
+
+  <Step title="Retrieve the OpenAPI configuration">
+    Call `bondApi.getApiConfig()` to get a pre-configured OpenAPI `Configuration` object. Pass this to any generated client class to make authenticated requests.
+
+    ```typescript
+    const config = await bondApi.getApiConfig();
+    ```
+  </Step>
+</Steps>
+
+---
+
+## Making Authenticated API Calls
+
+`getApiConfig()` returns an OpenAPI `Configuration` object whose middleware automatically refreshes tokens when needed and injects `Content-Type`, `X-Api-Key`, and `X-BondUserAccessToken` on every outgoing request. You can reuse one `config` instance across all generated client classes.
+
+```typescript
+const config = await bondApi.getApiConfig();
+
+// Use with any generated client
+const usersApi    = new UsersPublicApiApi(config);
+const programsApi = new ProgramsPublicApiApi(config);
+const cartsApi    = new CartsPublicApiApi(config);
+const bookingApi  = new OnlineBookingPublicApiApi(config);
+```
+
+<Tip>
+  Create the config once per session and share it across client instances rather
+  than calling `getApiConfig()` before every request. The built-in middleware
+  handles token refresh transparently.
+</Tip>
+
+---
+
+## Token Storage
+
+The SDK manages token lifecycle automatically using two storage layers:
+
+| Token | Storage | Notes |
+|---|---|---|
+| Access token | `sessionStorage` | Short-lived; used on every API request |
+| ID token | `sessionStorage` | Contains user claims including `custom:userId` and `custom:consumerDataAdded` |
+| Refresh token | `localStorage` | Persists across tabs; used to silently renew access tokens |
+
+The SDK silently refreshes the access token approximately 60 seconds before it expires. There are no session lifecycle events you need to subscribe to — poll `getAuthStatus()` to check session validity, or gate your UI on the promise returned from `parseCallback()` or `login()`.
+
+```typescript
+// Gate UI rendering on auth status
+const ready = await bondApi.getAuthStatus();
+renderApp({ authenticated: ready });
+```
+
+---
+
+## Profile Completion Requirement
+
+After a participant creates a new account, Bond's auth server may not have all required consumer profile fields yet. When the ID token claim `custom:consumerDataAdded` is not `"true"`, you must call `updateProfileDetails()` before calling `getApiConfig()`.
+
+```typescript
+const isAuthenticated = await bondApi.getAuthStatus();
+
+if (isAuthenticated) {
+  // Check whether profile completion is required
+  // (your app reads the claim value from the decoded ID token)
+  const profileComplete = /* decoded ID token: custom:consumerDataAdded === 'true' */;
+
+  if (!profileComplete) {
+    await bondApi.updateProfileDetails();
+    // Tokens are refreshed automatically; custom:consumerDataAdded is now 'true'
+  }
+
+  const config = await bondApi.getApiConfig();
+  // Proceed with API calls
+}
+```
+
+<Warning>
+  `getApiConfig()` throws if `custom:consumerDataAdded` is not `"true"` on the
+  stored ID token. Always call `updateProfileDetails()` after sign-up when this
+  claim is absent or `"false"` before attempting to retrieve the API config.
+</Warning>

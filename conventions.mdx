@@ -1,0 +1,178 @@
+---
+title: "Conventions, Pagination, and Date Formats"
+sidebarTitle: "Conventions"
+description: "Versioning, content type, date formats, pagination parameters, expand patterns, and the standard error envelope used across all Bond public endpoints."
+---
+
+Bond public APIs follow a consistent set of conventions across every endpoint — from URL structure and content type through date formatting, pagination, and error shape. Familiarizing yourself with these conventions upfront means less time debugging edge cases and more time building your integration.
+
+## Versioning
+
+Every Bond Public API endpoint — programs, rentals, cart, users, questionnaires, and everything else — uses the same `/v1/organization/{organizationId}/...` path prefix. The `organizationId` is your Bond organization identifier and appears in every path.
+
+<Note>
+  All current public endpoints are on `v1`. Bond will communicate breaking changes in advance before introducing a new version.
+</Note>
+
+## Content type
+
+All request and response bodies use `application/json`. Set the `Content-Type` header to `application/json` on every request that includes a body.
+
+```http
+Content-Type: application/json
+```
+
+## Date formats
+
+Bond accepts and returns dates in two formats depending on the precision required.
+
+| Format | Pattern | Example |
+| --- | --- | --- |
+| Date only | `YYYY-MM-DD` | `2025-09-15` |
+| Full timestamp | `YYYY-MM-DDTHH:mm:ss.sssZ` | `2025-09-15T14:30:00.000Z` |
+
+Times are expressed in **UTC by default** unless the endpoint documentation notes otherwise. Facility-local times (for example, event start times in program responses) include a `timezone` field — use that field to convert display times for participants rather than assuming a fixed offset.
+
+## Multi-select parameters
+
+When a query parameter accepts multiple values, pass them as a single comma-separated string. Do not repeat the parameter key.
+
+```text
+GET /v1/organization/42/programs?sports=tennis,pickleball&programTypes=clinic,camp
+```
+
+Arrays of numeric IDs (such as `facilitiesIds` or `resourcesIds`) follow the same pattern.
+
+## Pagination
+
+All list endpoints support cursor-free offset pagination via three query parameters.
+
+<ResponseField name="page" type="integer">
+  1-based page index. Defaults to `1`. Use `page` when you want to navigate by page number rather than raw offset.
+</ResponseField>
+
+<ResponseField name="offset" type="integer">
+  Zero-based item offset — an alternative to `page`. When both are supplied, `offset` takes precedence.
+</ResponseField>
+
+<ResponseField name="itemsPerPage" type="integer">
+  Number of results to return per page. Defaults to `30`.
+</ResponseField>
+
+Paginated responses wrap the results in a `data` array and include a `meta` object with the following fields.
+
+<ResponseField name="meta.totalItems" type="integer">
+  Total number of items matching the query across all pages.
+</ResponseField>
+
+<ResponseField name="meta.totalPages" type="integer">
+  Total number of pages at the current `itemsPerPage` setting.
+</ResponseField>
+
+<ResponseField name="meta.currentPage" type="integer">
+  The page number returned in this response.
+</ResponseField>
+
+<ResponseField name="meta.itemCount" type="integer">
+  Number of items in the current page's `data` array.
+</ResponseField>
+
+**Example — fetch page 2 of programs with 30 items per page:**
+
+```http
+GET /v1/organization/42/programs?page=2&itemsPerPage=30
+```
+
+```json
+{
+  "meta": {
+    "totalItems": 87,
+    "totalPages": 3,
+    "currentPage": 2,
+    "itemCount": 30
+  },
+  "data": [ ... ]
+}
+```
+
+## Expand parameter
+
+Many endpoints accept an `expand` query parameter that instructs the server to embed nested resources inline, eliminating the need for additional round trips.
+
+<Tip>
+  Use `expand` to fetch everything you need in a single call. For example, requesting `expand=sessions,sessions.products.prices` on the List Programs endpoint returns a fully populated response with sessions and their pricing — no follow-up calls required.
+</Tip>
+
+Expansions support dot-notation for deeply nested resources. Pass multiple expansions as a comma-separated list.
+
+**Example — programs with sessions and product pricing:**
+
+```http
+GET /v1/organization/42/programs?expand=sessions,sessions.products.prices
+```
+
+**Example — schedule slots with resource metadata:**
+
+```http
+GET /v1/organization/42/online-booking/schedule?facilityId=3&productId=5&date=2025-09-15&expand=metadata,media
+```
+
+**Example — current user with family members and address:**
+
+```http
+GET /v1/organization/42/user?expand=family,address
+```
+
+Available expansion options are listed per-endpoint in the API reference. Requesting an expansion that isn't supported for an endpoint has no effect — it is silently ignored.
+
+## Error envelope
+
+Every error response from the Bond public API uses a consistent JSON envelope regardless of the HTTP status code.
+
+```json
+{
+  "statusCode": 401,
+  "message": "UNAUTHORIZED",
+  "code": "UNAUTHORIZED",
+  "timestamp": "2025-09-09T11:37:18.025Z",
+  "path": "/v1/organization/123/programs"
+}
+```
+
+<ResponseField name="statusCode" type="integer">
+  The HTTP status code for the error (for example, `400`, `401`, `403`, `404`, `422`, `500`).
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  A human-readable summary of the error condition. Use this field to surface actionable information during development and to categorize errors in your error handling logic.
+</ResponseField>
+
+<ResponseField name="code" type="string">
+  An optional machine-readable error code identifying the specific error. Not present on every error response.
+</ResponseField>
+
+<ResponseField name="timestamp" type="string">
+  The ISO 8601 UTC timestamp at which the error was generated. Useful for correlating errors with server-side logs when engaging Bond support.
+</ResponseField>
+
+<ResponseField name="path" type="string">
+  The request path that produced the error. Helps you identify which endpoint triggered the response when errors are aggregated in a logging service.
+</ResponseField>
+
+<Note>
+  Always inspect the `statusCode` field in the response body in addition to the HTTP status on the transport layer — they will match, but parsing the envelope gives you the `message` and `path` context needed to diagnose issues quickly.
+</Note>
+
+## Conventions at a glance
+
+| Convention | Value |
+| --- | --- |
+| Path prefix | `/v1/organization/{organizationId}/...` |
+| Content type | `application/json` |
+| Date-only format | `YYYY-MM-DD` |
+| Full timestamp format | `YYYY-MM-DDTHH:mm:ss.sssZ` |
+| Default time zone | UTC |
+| Multi-select params | Comma-separated: `sports=tennis,pickleball` |
+| Default page size | 30 items |
+| Expand syntax | Comma-separated dot-notation: `expand=sessions.products.prices` |
+| Error envelope fields | `statusCode`, `message`, `code`, `timestamp`, `path` |

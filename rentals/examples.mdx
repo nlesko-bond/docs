@@ -1,0 +1,301 @@
+---
+title: "Rental API Examples: Five Common Booking Walkthroughs"
+sidebarTitle: "Examples"
+description: "End-to-end examples for anonymous browsing, member-aware booking, space booking with add-ons, instructor/lesson booking, and membership-gated rentals."
+---
+
+The Rental API supports a wide range of booking flows — from fully anonymous browsing to membership-gated, instructor-led lesson bookings with per-slot add-ons. This page walks through five common patterns end-to-end. Each scenario shows which API calls to make, in which order, and highlights the decisions your integration logic needs to handle along the way.
+
+<Note>
+  In all scenarios, `GET /cart/{cartId}` is the authoritative source for prices, taxes, discounts, and payable totals. Never compute or display these values from client-side logic — always read them from the cart response after creating the booking.
+</Note>
+
+---
+
+<Tabs>
+  <Tab title="Anonymous Browse">
+    ## Anonymous Browse
+
+    Use this pattern to let visitors explore your organization's available spaces, products, and schedule before they create an account or log in. You do not need any participant identity for this flow — your org API key is sufficient.
+
+    <Steps>
+      <Step title="Load portal configuration">
+        Call the portal endpoint to load the facilities, categories, activities, and default view your organization has configured. Use this response to populate your filter UI dynamically.
+
+        ```http
+        # 1. Load portal
+        GET /v1/organization/42/online-booking/portals/1
+        Host: public.api.bondsports.co
+        X-Api-Key: your-org-api-key
+        ```
+      </Step>
+
+      <Step title="List products for a category">
+        With a `categoryId` from the portal response, fetch the online-bookable products. Filter by facility or sport as the visitor adjusts UI controls.
+
+        ```http
+        # 2. List products for a category
+        GET /v1/organization/42/category/7/products?isAvailableOnline=true
+        Host: public.api.bondsports.co
+        X-Api-Key: your-org-api-key
+        ```
+      </Step>
+
+      <Step title="Fetch schedule settings">
+        With a `productId` and `facilityId`, get the valid dates, durations, and resources for the selected product. Use the `dates` array to build your date picker.
+
+        ```http
+        # 3. Get schedule settings
+        GET /v1/organization/42/online-booking/schedule/settings?facilityId=3&productId=101
+        Host: public.api.bondsports.co
+        X-Api-Key: your-org-api-key
+        ```
+      </Step>
+
+      <Step title="Query available slots">
+        For the selected date and duration, fetch the resource-level time slots. Iterate `resources[].timeSlots` to render available times per space or instructor.
+
+        ```http
+        # 4. Get available slots
+        GET /v1/organization/42/online-booking/schedule?facilityId=3&productId=101&date=2025-10-15&duration=60
+        Host: public.api.bondsports.co
+        X-Api-Key: your-org-api-key
+        ```
+      </Step>
+
+      <Step title="Prompt for login before proceeding">
+        When the visitor selects a slot and tries to proceed, gate the action behind login or account creation using the Auth SDK. Do not attempt to call booking information, required products, questionnaires, or create booking endpoints until the participant is authenticated.
+      </Step>
+    </Steps>
+
+    Keep your API key server-side or in a trusted BFF — never expose it directly in client-side code.
+  </Tab>
+
+  <Tab title="Member-Aware Booking">
+    ## Member-Aware Booking
+
+    Use this pattern when a participant is logged in and you want to apply their membership benefits, resolve their eligibility, and surface any required forms before checkout.
+
+    <Steps>
+      <Step title="Authenticate with the Auth SDK">
+        Call `login()` to redirect the participant to your branded Bond-hosted sign-in page. On return, call `parseCallback()` to exchange the authorization code for tokens. Check `getAuthStatus()` before any participant-specific API call. Use `getUserId()` to read the participant's `userId` from the stored ID token.
+      </Step>
+
+      <Step title="Load user and family">
+        Call the current user endpoint with `expand=family,memberships` to load the participant profile and any family members they can book on behalf of.
+
+        ```http
+        GET /v1/organization/42/user?expand=family,memberships
+        Host: public.api.bondsports.co
+        X-Api-Key: your-org-api-key
+        X-BondUserIdToken: <id-token>
+        X-BondUserAccessToken: <access-token>
+        ```
+      </Step>
+
+      <Step title="Re-query products and schedule with userId">
+        Pass the selected participant's `userId` when listing products and fetching schedule settings and slots. This activates member-aware pricing and VIP advance booking windows.
+
+        ```http
+        GET /v1/organization/42/category/7/products?isAvailableOnline=true&userId=789
+        GET /v1/organization/42/online-booking/schedule?facilityId=3&productId=101&date=2025-10-15&duration=60&userId=789
+        Host: public.api.bondsports.co
+        X-Api-Key: your-org-api-key
+        ```
+      </Step>
+
+      <Step title="Get booking information">
+        Fetch the participant's booking context — past slots, active memberships, and booking settings — to enforce minimum notice and advance window rules in your UI.
+
+        ```http
+        GET /v1/organization/42/online-booking/user/789/booking-information
+          ?startDate=2025-10-15&endDate=2025-10-15&categoryId=7&facilityId=3
+        Host: public.api.bondsports.co
+        X-Api-Key: your-org-api-key
+        X-BondUserIdToken: <id-token>
+        X-BondUserAccessToken: <access-token>
+        ```
+      </Step>
+
+      <Step title="Check required products">
+        Confirm the participant satisfies any prerequisites for the selected product. Show purchase options for any required products with `required: true`.
+
+        ```http
+        GET /v1/organization/42/products/101/user/789/required
+        Host: public.api.bondsports.co
+        X-Api-Key: your-org-api-key
+        X-BondUserIdToken: <id-token>
+        X-BondUserAccessToken: <access-token>
+        ```
+      </Step>
+
+      <Step title="Create booking, refetch cart, and finalize">
+        With all context resolved, create the booking. Refetch the cart for authoritative totals, then redirect to hosted checkout.
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="Space Booking with Add-Ons">
+    ## Space Booking with Add-Ons
+
+    Use this pattern for space rentals where the participant can attach reservation-level or per-slot add-ons (e.g., equipment rental, court lighting).
+
+    <Steps>
+      <Step title="Discover slots and select spaces">
+        Complete Phase 1 to load the portal, products, schedule settings, and available slots. When the participant selects one or more time slots, note the `spaceId` returned for each slot.
+      </Step>
+
+      <Step title="Present add-on options">
+        Use product data from the products endpoint to display available add-ons. Distinguish between add-ons that apply to the whole reservation (e.g., locker room access) and add-ons that apply per slot or per hour (e.g., ball machine rental per hour).
+      </Step>
+
+      <Step title="Build the request with both add-on levels">
+        Place reservation-level add-ons in the root `addons[]` array and slot/hour-level add-ons in each segment's `addons[]` array. Build one segment per selected slot.
+
+        ```json
+        {
+          "userId": 789,
+          "segments": [
+            {
+              "spaceId": 5,
+              "activity": "tennis",
+              "facilityId": 3,
+              "productId": 101,
+              "slots": [
+                {
+                  "startDate": "2025-10-15",
+                  "startTime": "10:00:00",
+                  "endDate": "2025-10-15",
+                  "endTime": "11:00:00"
+                }
+              ],
+              "addons": [
+                { "productId": 301, "quantity": 1 }
+              ]
+            }
+          ],
+          "addons": [
+            { "productId": 200, "quantity": 1 }
+          ]
+        }
+        ```
+
+        In this example, product `200` is a reservation-level add-on and product `301` is a per-segment add-on.
+      </Step>
+
+      <Step title="Create booking, refetch cart, and finalize">
+        POST the request to `POST /v1/organization/{organizationId}/online-booking/create`. After receiving the response, refetch `GET /cart/{cartId}` for the authoritative breakdown of line items, add-ons, taxes, and totals. Redirect the participant to hosted checkout.
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="Instructor or Lesson Booking">
+    ## Instructor or Lesson Booking
+
+    Use this pattern when booking a lesson or instructor-led session, where the schedule response provides instructor resources alongside — or instead of — physical spaces.
+
+    <Steps>
+      <Step title="Discover eligible instructors, spaces, dates, and times">
+        Call the schedule settings endpoint to get the valid dates, durations, and resources (instructors and/or spaces) for the lesson product. Then call the schedule slots endpoint to retrieve available times per resource. The `spacesIds` field on each slot indicates which spaces are available for that instructor time slot.
+
+        ```http
+        GET /v1/organization/42/online-booking/schedule/settings
+          ?facilityId=3&productId=202&userId=789
+        Host: public.api.bondsports.co
+        X-Api-Key: your-org-api-key
+
+        GET /v1/organization/42/online-booking/schedule
+          ?facilityId=3&productId=202&date=2025-10-20&duration=60&userId=789
+        Host: public.api.bondsports.co
+        X-Api-Key: your-org-api-key
+        ```
+      </Step>
+
+      <Step title="Run required products and forms for the participant">
+        Check whether the participant satisfies any prerequisites for the lesson product. Fetch outstanding questionnaires and render any forms or waivers before proceeding to create the booking.
+      </Step>
+
+      <Step title="Build segments with instructorId">
+        Include `instructorId` in each segment. Add `spaceId` when the lesson also requires a physical space (check the slot's `spacesIds` array to determine which spaces are available alongside the instructor).
+
+        ```json
+        {
+          "userId": 789,
+          "segments": [
+            {
+              "spaceId": 5,
+              "instructorId": 12,
+              "activity": "tennis",
+              "facilityId": 3,
+              "productId": 202,
+              "slots": [
+                {
+                  "startDate": "2025-10-20",
+                  "startTime": "09:00:00",
+                  "endDate": "2025-10-20",
+                  "endTime": "10:00:00"
+                }
+              ]
+            }
+          ]
+        }
+        ```
+      </Step>
+
+      <Step title="Create booking, refetch cart, and finalize">
+        POST the segment. Refetch `GET /cart/{cartId}` for authoritative totals, then redirect to hosted checkout.
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="Membership-Gated Rental">
+    ## Membership-Gated Rental
+
+    Use this pattern for rentals that require the participant to hold — or actively purchase — a membership or pass before they can complete the booking.
+
+    <Steps>
+      <Step title="Check required products for the participant">
+        Call `GET /products/{productId}/user/{userId}/required` after the participant selects a product and logs in. Review each item in the response array.
+
+        - If `required: false` — the participant already satisfies this requirement. Do not include this product in `requiredProducts[]`.
+        - If `required: true` — the participant must purchase this product. Display the eligible options and let them select one.
+
+        ```http
+        GET /v1/organization/42/products/101/user/789/required
+        Host: public.api.bondsports.co
+        X-Api-Key: your-org-api-key
+        X-BondUserIdToken: <id-token>
+        X-BondUserAccessToken: <access-token>
+        ```
+      </Step>
+
+      <Step title="Gate the booking action on eligibility">
+        If any required product has `required: true` and the participant has not selected a purchase option, block the proceed action and prompt them to resolve the requirement. Once they select a valid purchase option, include only that product in `requiredProducts[]`.
+      </Step>
+
+      <Step title="Send only actively selected purchases in requiredProducts">
+        When building the `CreateBookingDto`, populate `requiredProducts[]` with only the memberships or passes the participant is buying right now. Memberships the participant already holds — and that Bond already uses to resolve eligibility — are not purchase lines and must not appear here.
+
+        ```json
+        {
+          "userId": 789,
+          "segments": [ ... ],
+          "requiredProducts": [
+            { "productId": 55, "quantity": 1 }
+          ]
+        }
+        ```
+      </Step>
+
+      <Step title="Let the cart determine membership lines and totals">
+        After creating the booking, refetch `GET /cart/{cartId}`. The cart response reflects the correct membership purchase lines, any eligibility-based discounts, taxes, and the final payable total. Render these verbatim in your checkout UI.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+---
+
+<Note>
+  Regardless of the scenario, `GET /cart/{cartId}` is always the authoritative source of truth for prices, discounts, membership credits, taxes, and totals. Re-query the cart after any mutation — including create booking, item removal, or cart close — before updating your checkout UI.
+</Note>

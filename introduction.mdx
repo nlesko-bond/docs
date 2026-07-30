@@ -1,0 +1,76 @@
+---
+title: "Build Custom Experiences with Bond"
+sidebarTitle: "Introduction"
+description: "The Bond Sports Public API powers custom booking, program discovery, cart, and checkout flows. Every endpoint shares a single base URL and auth model."
+---
+
+Bond Sports public APIs give you a unified surface for building fully custom rental booking flows, program discovery pages, registration funnels, and checkout experiences — all powered by the same backend that drives Bond's own products. Whether you need to render a schedule of available court times, surface a list of upcoming pickleball clinics, or wire up a participant-aware checkout, the public APIs provide the endpoints to do it.
+
+## One API, many surfaces
+
+Bond exposes a single public API — every endpoint shares the same base URL, `/v1/organization/{organizationId}/...` path prefix, and `X-Api-Key` authentication. For documentation, we organize the endpoints by the surface they support: rentals, programs, cart & checkout, customers, and shared resources such as questionnaires.
+
+<CardGroup cols={2}>
+  <Card title="Rentals" icon="calendar-check" href="/rentals/overview">
+    Build custom booking flows for spaces, lessons, and rentals — from portal discovery through cart checkout.
+  </Card>
+
+  <Card title="Programs" icon="clipboard-list" href="/programs/overview">
+    Discover programs, sessions, segments, events, and registration products for any organization.
+  </Card>
+
+  <Card title="Cart & Checkout" icon="cart-shopping" href="/cart/overview">
+    Attach reservations and registrations to a server-managed cart, then finalize with hosted checkout.
+  </Card>
+
+  <Card title="Customers & Questionnaires" icon="user" href="/customers/user-profile">
+    Load participant profiles and family members, and fetch questionnaires required for checkout.
+  </Card>
+</CardGroup>
+
+## Base URL and API references
+
+Every public endpoint is served from a single base URL.
+
+| Resource | URL |
+| --- | --- |
+| **Base URL** | `https://public.api.bondsports.co` |
+| **Swagger UI** | [https://public.api.bondsports.co/public-api/](https://public.api.bondsports.co/public-api/) |
+| **OpenAPI JSON** | [https://public.api.bondsports.co/public-api/bond-public-api.json](https://public.api.bondsports.co/public-api/bond-public-api.json) |
+
+Use the Swagger UI to explore and test endpoints interactively, or import the OpenAPI JSON into your toolchain to generate typed clients.
+
+## What each surface enables
+
+### Rentals
+
+The rental endpoints span three sequential phases:
+
+1. **Discover** — Load portal configuration, list bookable products for a category, and fetch real-time slot availability for a resource.
+2. **Personalize** — After a participant logs in via the Auth SDK, resolve their booking windows, required products (memberships, passes), and any outstanding questionnaires or waivers.
+3. **Checkout** — Create reservation segments, attach them to a server-managed cart, and send the participant to hosted checkout on `bondsports.co` for payment and completion.
+
+### Programs
+
+The program endpoints are read-only and require only your org API key. Use them to:
+
+- List and filter programs by type, sport, gender, level, and date range.
+- Embed sessions, products, and pricing in a single request using the `expand` query parameter.
+- Drill into segments and events for segmented programs (for example, multi-week leagues).
+- Surface enrollment status, capacity, and registration windows for any session or event.
+
+## API key provisioning
+
+<Note>
+  API keys are provisioned per organization by the Bond team. To get your org API key, contact [Bond Customer Success](mailto:customersuccess@bondsports.co). They will walk you through onboarding, your public API key, OAuth client settings, and integration steps for your environment.
+</Note>
+
+## Auth SDK for participant-facing features
+
+Participant-specific endpoints — such as booking information, required products, create booking, user profile, family members, and checkout questionnaires — require user tokens in addition to your org API key. You obtain those tokens through the **Auth SDK** (`BondSportsApi`), a browser library that wraps OAuth 2.0 Authorization Code \+ PKCE and exposes typed Public API clients generated from Bond's OpenAPI spec.
+
+<Info>
+  Call `getApiConfig()` on a `BondSportsApi` instance to get an OpenAPI `Configuration` object with middleware that automatically refreshes tokens and injects the correct auth headers on every request. See the{" "} [Auth SDK overview](/auth-sdk/overview) for setup and usage details.
+</Info>
+
+The Auth SDK handles participant login, account creation, session management, and the token exchange required to hand off seamlessly to Bond-hosted checkout. You do not need to wire auth headers manually when using the generated client classes.

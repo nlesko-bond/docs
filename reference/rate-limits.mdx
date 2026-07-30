@@ -1,0 +1,50 @@
+---
+title: "Rate Limits, Burst, and Monthly Quotas"
+sidebarTitle: "Rate Limits"
+description: "Bond Public API enforces 50 req/s sustained, 100-request burst, and 1M requests/month per org API key. Build retry logic from day one."
+---
+
+Bond's Public API applies rate limiting and a monthly request quota to every organization API key. These limits protect platform stability across all tenants and apply uniformly to all endpoints — rental, program, customer, and cart — that are authenticated with your org `X-Api-Key`. Understanding the defaults and building retry logic into your integration from the start will keep your experience smooth as traffic grows.
+
+## Default limits
+
+Public API usage is metered per organization. The three limits below govern all requests made with your org-level `X-Api-Key`, regardless of which endpoint family you are calling.
+
+| Limit | Default | Description |
+| --- | --- | --- |
+| Rate | 50 requests/second | Sustained request rate allowed for your API key |
+| Burst | 100 requests | Short-term spike capacity above the sustained rate |
+| Quota | 1,000,000 requests/month | Total request volume included per calendar month |
+
+The rate limit controls how many requests your key can make in a rolling one-second window. The burst capacity gives you headroom for short spikes — for example, a page load that fans out to several API calls simultaneously — without immediately hitting the sustained-rate ceiling. The monthly quota caps total volume across the calendar month, so high-throughput integrations should monitor consumption as they scale.
+
+## Handling rate limit responses
+
+When your request rate exceeds the sustained limit, Bond returns `HTTP 429 Too Many Requests`. You should treat a `429` as a signal to pause and retry rather than a hard failure. Implement exponential backoff with jitter so that multiple parallel callers do not all retry at the same instant.
+
+The example below retries up to three times, doubling the base delay with each attempt and adding a small random jitter to spread load:
+
+```typescript
+async function fetchWithRetry(fn: () => Promise<any>, retries = 3): Promise<any> {
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (error.status === 429 && attempt < retries - 1) {
+        const delay = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+        await new Promise(resolve => setTimeout(resolve, delay));
+      } else {
+        throw error;
+      }
+    }
+  }
+}
+```
+
+Pass any Bond API call as the `fn` argument. On the first `429`, the caller waits roughly 1 second before retrying; on the second, roughly 2 seconds plus jitter. If all retries are exhausted, the error is re-thrown for your application to handle.
+
+## Custom limits
+
+<Info>
+  Multi-facility organizations and high-traffic integrations often need higher throughput or quota. Bond works with partners on custom limits — reach out to Bond Customer Success at [customersuccess@bondsports.co](mailto:customersuccess@bondsports.co) to discuss your expected volume and facility footprint.
+</Info>

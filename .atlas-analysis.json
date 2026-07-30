@@ -1,0 +1,120 @@
+{
+  "projectType": "api-service",
+  "projectName": "Bond Sports Public APIs",
+  "projectDescription": "A unified set of public REST APIs and Auth SDK for building custom rental booking flows, program discovery, customer management, and cart/checkout experiences on the Bond Sports platform.",
+  "theme": "luma",
+  "primaryColor": "#2563EB",
+  "lightColor": "#3B82F6",
+  "darkColor": "#1D4ED8",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "authentication",
+              "conventions"
+            ]
+          },
+          {
+            "group": "Auth SDK",
+            "pages": [
+              "auth-sdk/overview",
+              "auth-sdk/methods"
+            ]
+          },
+          {
+            "group": "Rental APIs",
+            "pages": [
+              "rentals/overview",
+              "rentals/discover",
+              "rentals/personalize",
+              "rentals/create-booking",
+              "rentals/constraints",
+              "rentals/examples"
+            ]
+          },
+          {
+            "group": "Program APIs",
+            "pages": [
+              "programs/overview",
+              "programs/programs",
+              "programs/sessions",
+              "programs/products",
+              "programs/segments-events",
+              "programs/examples"
+            ]
+          },
+          {
+            "group": "Cart & Checkout",
+            "pages": [
+              "cart/overview",
+              "cart/cart-api",
+              "cart/hosted-checkout"
+            ]
+          },
+          {
+            "group": "Customers",
+            "pages": [
+              "customers/user-profile",
+              "customers/family-members"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/errors",
+              "reference/rate-limits",
+              "reference/enumerations"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Rental booking flow (discover → personalize → checkout)",
+    "Program and session discovery with filtering",
+    "Auth SDK (BondSportsApi) with OAuth 2.0 PKCE",
+    "Cart management (create, read, mutate, close)",
+    "Bond-hosted checkout handoff",
+    "Family member management",
+    "Questionnaire and waiver collection at checkout",
+    "Membership and entitlement-based discounts",
+    "VIP advance booking windows",
+    "Paginated, expandable REST responses"
+  ],
+  "publicApiSurface": [
+    "GET /v1/organization/{organizationId}/online-booking/portals/{portalId}",
+    "GET /v1/organization/{organizationId}/category/{categoryId}/products",
+    "GET /v1/organization/{organizationId}/online-booking/schedule/settings",
+    "GET /v1/organization/{organizationId}/online-booking/schedule",
+    "GET /v1/organization/{organizationId}/online-booking/user/{userId}/booking-information",
+    "GET /v1/organization/{organizationId}/products/{productId}/user/{userId}/required",
+    "GET /v1/organization/{organizationId}/user/{userId}/checkout-questionnaires",
+    "GET /v1/organization/{organizationId}/questionnaires/{questionnaireId}",
+    "POST /v1/organization/{organizationId}/online-booking/create",
+    "GET /v1/organization/{organizationId}/cart/{cartId}",
+    "DELETE /v1/organization/{organizationId}/cart/{cartId}/cart-item/{cartItemId}",
+    "DELETE /v1/organization/{organizationId}/cart/{cartId}",
+    "GET /v1/organization/{organizationId}/user",
+    "POST /v1/organization/{organizationId}/user/family/members",
+    "GET /api/organization/{organizationId}/programs",
+    "GET /api/organization/{organizationId}/programs/{programId}/sessions",
+    "GET /api/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/products",
+    "GET /api/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/segments",
+    "GET /api/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/events",
+    "GET /api/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/segments/{segmentId}/events",
+    "BondSportsApi.login()",
+    "BondSportsApi.logout(organizationId)",
+    "BondSportsApi.parseCallback()",
+    "BondSportsApi.getAuthStatus()",
+    "BondSportsApi.getApiConfig()",
+    "BondSportsApi.updateProfileDetails()",
+    "BondSportsApi.getUserId()",
+    "BondSportsApi.tokenExchange(url)"
+  ]
+}

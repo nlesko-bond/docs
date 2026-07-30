@@ -1,0 +1,70 @@
+---
+title: "Bond Sports Documentation"
+sidebarTitle: "Home"
+description: "Explore Bond's public REST APIs and Auth SDK for building rental booking flows, program discovery pages, cart management, and checkout experiences."
+---
+
+Bond Sports provides a unified set of public REST APIs and a browser-based Auth SDK so your team can build fully branded booking and discovery experiences — from browsing available spaces and programs to completing checkout. Everything from slot discovery through payment is accessible via the Bond public API surface.
+
+<CardGroup cols={2}>
+  <Card title="Introduction" icon="book-open" href="/introduction">
+    Learn what Bond's public APIs offer and how the two API families fit together.
+  </Card>
+
+  <Card title="Authentication" icon="key" href="/authentication">
+    Get your API key, set up request headers, and understand the two-layer auth model.
+  </Card>
+
+  <Card title="Auth SDK" icon="code" href="/auth-sdk/overview">
+    Integrate the BondSportsApi browser SDK for participant login and account creation.
+  </Card>
+
+  <Card title="Rental APIs" icon="calendar" href="/rentals/overview">
+    Build custom booking flows for spaces, lessons, and rentals end-to-end.
+  </Card>
+
+  <Card title="Program APIs" icon="list" href="/programs/overview">
+    Discover programs, sessions, segments, events, and registration products.
+  </Card>
+
+  <Card title="Cart & Checkout" icon="cart-shopping" href="/cart/overview">
+    Manage server-side carts and hand off to Bond-hosted checkout for payment.
+  </Card>
+</CardGroup>
+
+## Quick links
+
+<CardGroup cols={3}>
+  <Card title="API Conventions" icon="sliders" href="/conventions">
+    Versioning, date formats, pagination, and error envelopes.
+  </Card>
+
+  <Card title="Rate Limits" icon="gauge" href="/reference/rate-limits">
+    Default throughput, burst capacity, and monthly quotas.
+  </Card>
+
+  <Card title="Error Reference" icon="triangle-exclamation" href="/reference/errors">
+    Standard error envelope fields and common status codes.
+  </Card>
+</CardGroup>
+
+## Getting started
+
+<Steps>
+  <Step title="Get your API key">
+    Contact [Bond Customer Success](mailto:customersuccess@bondsports.co) to receive your organization API key (`X-Api-Key`) and your organization ID.
+  </Step>
+  <Step title="Make your first request">
+    Pass your API key in the `X-Api-Key` header on any public endpoint. Start with the portal bootstrap to load available facilities and categories.
+  </Step>
+  <Step title="Add participant auth (optional)">
+    For participant-specific features — booking creation, required products, user profile — integrate the Auth SDK to log participants in and obtain user tokens.
+  </Step>
+  <Step title="Build your flow">
+    Choose the Rental flow (discover → personalize → checkout) or the Program discovery flow depending on your use case.
+  </Step>
+</Steps>
+
+<Note>
+  The Bond Swagger UI is available at [public.api.bondsports.co/public-api/](https://public.api.bondsports.co/public-api/) and the OpenAPI JSON spec at [public.api.bondsports.co/public-api/bond-public-api.json](https://public.api.bondsports.co/public-api/bond-public-api.json).
+</Note>

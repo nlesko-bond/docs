@@ -1,0 +1,392 @@
+---
+title: "Auth SDK: Complete Methods Reference"
+sidebarTitle: "Methods"
+description: "Complete API reference for BondSportsApi: login, parseCallback, logout, getAuthStatus, getApiConfig, updateProfileDetails, getUserId, and tokenExchange."
+---
+
+`BondSportsApi` exposes a small, focused surface area — each method maps to a single step in the participant authentication and API-access lifecycle. You instantiate the class once, call `login()` to start the flow, exchange the callback code with `parseCallback()`, and then use `getApiConfig()` to obtain a ready-to-use OpenAPI `Configuration` for all participant-specific requests. The sections below document every public method in call-order, from construction through hosted-checkout handoff.
+
+---
+
+## Constructor
+
+```typescript
+new BondSportsApi(
+  oauthConfig: OAuthConfig,
+  apiKey: string,
+  apiEndpoint?: string
+): BondSportsApi
+```
+
+Creates a new `BondSportsApi` instance. Call this once at the top of your application and share the instance across your codebase. All OAuth settings in `oauthConfig` are provided to you by Bond during onboarding — do not guess or derive these values.
+
+### Parameters
+
+<ParamField path="oauthConfig" type="OAuthConfig" required>
+  Bond-provided OAuth 2.0 settings for your organization's hosted auth UI. Must include at minimum:
+
+  - `authority` — the Bond authorization server URL (provided to you during onboarding, e.g. `YOUR_BOND_AUTHORITY_URL`)
+  - `clientId` — your OAuth client ID, issued by Bond
+  - Any additional redirect, scope, or response-type settings Bond configures for your integration
+</ParamField>
+
+<ParamField path="apiKey" type="string" required>
+  Your organization's public API key. This value is injected as `X-Api-Key` on every request made through `getApiConfig()`. Keep it server-side when your architecture allows.
+</ParamField>
+
+<ParamField path="apiEndpoint" type="string">
+  Base URL for the Bond Public API. Defaults to `https://public.api.bondsports.co`. Override only if Bond instructs you to point to a staging or custom environment.
+</ParamField>
+
+### Returns
+
+A fully configured `BondSportsApi` instance.
+
+### When to call
+
+Call once at application startup, before any authentication or API activity.
+
+```typescript
+const bondApi = new BondSportsApi(
+  {
+    authority: 'YOUR_BOND_AUTHORITY_URL',  // Bond-provided during onboarding
+    clientId: 'YOUR_OAUTH_CLIENT_ID',      // Bond-provided during onboarding
+    // ...other Bond-provided OAuth settings
+  },
+  'your-org-api-key',
+  'https://public.api.bondsports.co'       // optional
+);
+```
+
+---
+
+## `login()`
+
+```typescript
+bondApi.login(): Promise<void>
+```
+
+Initiates the OAuth 2.0 Authorization Code \+ PKCE flow by redirecting the participant's browser to your organization's Bond-hosted sign-in and account-creation page. The method generates a PKCE code verifier and challenge, stores the verifier locally, and then navigates away. Execution in the current page context does not continue after this call.
+
+### Parameters
+
+None.
+
+### Returns
+
+`Promise<void>` — resolves before the redirect is issued. The browser navigates away immediately after.
+
+### When to call
+
+Call when a participant clicks your "Sign in" or "Create account" button, or whenever your app determines that no valid session exists and user authentication is required.
+
+```typescript
+// Trigger from a sign-in button handler
+async function handleSignIn() {
+  await bondApi.login();
+  // Browser redirects to Bond-hosted auth UI — code below never runs
+}
+```
+
+<Info>
+  The hosted auth page is branded per your organization. Bond configures its appearance, logo, and copy with you during onboarding.
+</Info>
+
+---
+
+## `parseCallback()`
+
+```typescript
+bondApi.parseCallback(): Promise<void>
+```
+
+Exchanges the OAuth authorization code in the current URL's `code=` query parameter for access, ID, and refresh tokens. Call this on the page that corresponds to your configured OAuth return URL, immediately after the redirect back from Bond's hosted auth UI.
+
+The SDK reads the `code` and `state` values from `window.location`, validates `state`, sends the PKCE code verifier, and stores the returned tokens in `sessionStorage` and `localStorage`.
+
+### Parameters
+
+None — the SDK reads `code=` and `state=` directly from the current URL.
+
+### Returns
+
+`Promise<void>` — resolves when tokens are stored and the session is active.
+
+### When to call
+
+Call on your OAuth return URL route, whenever `code=` is present in the query string. Gate subsequent navigation on the resolved promise.
+
+```typescript
+// On your /auth/callback route:
+async function handleOAuthCallback() {
+  const params = new URLSearchParams(window.location.search);
+
+  if (params.has('code')) {
+    await bondApi.parseCallback();
+    // Tokens are now stored; session is active
+    const isReady = await bondApi.getAuthStatus();
+    if (isReady) {
+      navigateTo('/dashboard');
+    }
+  }
+}
+```
+
+---
+
+## `logout(organizationId)`
+
+```typescript
+bondApi.logout(organizationId: number): Promise<void>
+```
+
+Signs the participant out. When possible, calls the Bond public auth logout endpoint to invalidate the server-side session. Regardless of server-side success, the SDK clears all stored tokens from `sessionStorage` and `localStorage` and removes the OIDC user object from the in-memory session.
+
+### Parameters
+
+<ParamField path="organizationId" type="number" required>
+  Your Bond organization ID. Used to target the correct logout endpoint for your organization's auth configuration.
+</ParamField>
+
+### Returns
+
+`Promise<void>` — resolves when the local session is fully cleared.
+
+### When to call
+
+Call when the participant clicks your "Sign out" button, or when your application detects a condition that requires forceful session termination (e.g. account suspension, permission change).
+
+```typescript
+async function handleSignOut(organizationId: number) {
+  await bondApi.logout(organizationId);
+  // Local tokens are cleared; redirect to public page
+  navigateTo('/');
+}
+```
+
+---
+
+## `getAuthStatus()`
+
+```typescript
+bondApi.getAuthStatus(): Promise<boolean>
+```
+
+Checks whether a valid session exists. Returns `true` when access and ID tokens are present and not expired, or when an expired access token can be silently renewed using a stored refresh token. Returns `false` when no usable session is available and the participant must log in again.
+
+### Parameters
+
+None.
+
+### Returns
+
+`Promise<boolean>` — `true` if a session is active or can be restored silently, `false` otherwise.
+
+### When to call
+
+- After `parseCallback()` resolves, to confirm the session before rendering authenticated UI
+- On page load or route change, to determine whether to show authenticated or unauthenticated content
+- As a periodic poll when your app needs to react to session expiry
+
+```typescript
+// Check session on page load
+async function initApp() {
+  const isAuthenticated = await bondApi.getAuthStatus();
+
+  if (isAuthenticated) {
+    renderAuthenticatedApp();
+  } else {
+    renderPublicApp();
+  }
+}
+```
+
+<Info>
+  The SDK performs an automatic silent token refresh approximately 60 seconds before the access token expires. `getAuthStatus()` will return `true` during and after a successful silent refresh.
+</Info>
+
+---
+
+## `getApiConfig()`
+
+```typescript
+bondApi.getApiConfig(): Promise<Configuration>
+```
+
+Returns an OpenAPI `Configuration` object ready to pass into any generated Bond client class. The configuration includes middleware that:
+
+1. Refreshes the access token when it is expired or near expiry
+2. Injects `Content-Type: application/json` on every request
+3. Injects `X-Api-Key` with your org API key on every request
+4. Injects `X-BondUserAccessToken` with the current participant access token on every request
+
+You can reuse one `Configuration` instance across multiple generated clients — the middleware runs per-request, so token refreshes are always applied with the latest stored value.
+
+### Parameters
+
+None.
+
+### Returns
+
+`Promise<Configuration>` — a fully configured OpenAPI `Configuration` with auth middleware applied.
+
+### When to call
+
+Call once after a successful login or `parseCallback()` flow, and share the result across all generated client instances for the session's duration.
+
+```typescript
+const config = await bondApi.getApiConfig();
+
+// Pass to any generated Bond client
+const usersApi    = new UsersPublicApiApi(config);
+const programsApi = new ProgramsPublicApiApi(config);
+const cartsApi    = new CartsPublicApiApi(config);
+const bookingApi  = new OnlineBookingPublicApiApi(config);
+
+// All calls made through these clients are automatically authenticated
+const currentUser = await usersApi.getCurrentUser({ organizationId: 42 });
+```
+
+<Warning>
+  `getApiConfig()` throws if the stored ID token does not have `custom:consumerDataAdded` set to `"true"`. After sign-up, always call `updateProfileDetails()` first when this claim is missing or `"false"`.
+</Warning>
+
+---
+
+## `updateProfileDetails()`
+
+```typescript
+bondApi.updateProfileDetails(): Promise<void>
+```
+
+Patches the required consumer profile fields on Bond's backend after a new account is created. Once the patch succeeds, the SDK silently refreshes the participant's tokens so the updated `custom:consumerDataAdded: "true"` claim is reflected in the stored ID token. You must call this method before `getApiConfig()` when `custom:consumerDataAdded` is not `"true"`.
+
+### Parameters
+
+None — the SDK reads the necessary fields from the current OIDC session and posts them to the Bond consumer profile endpoint.
+
+### Returns
+
+`Promise<void>` — resolves when the profile patch and token refresh are both complete.
+
+### When to call
+
+Call immediately after `parseCallback()` resolves for a new sign-up, before your app attempts to call `getApiConfig()`.
+
+```typescript
+async function onAuthCallback() {
+  await bondApi.parseCallback();
+
+  const isAuthenticated = await bondApi.getAuthStatus();
+  if (!isAuthenticated) return;
+
+  // Read the claim from the decoded ID token to decide whether patch is needed.
+  // (Your app decodes the stored ID token via its JWT payload.)
+  const profileComplete = checkConsumerDataAdded(); // your helper
+
+  if (!profileComplete) {
+    await bondApi.updateProfileDetails();
+    // custom:consumerDataAdded is now 'true' in refreshed tokens
+  }
+
+  const config = await bondApi.getApiConfig();
+  // Proceed with participant-specific API calls
+}
+```
+
+---
+
+## `getUserId()`
+
+```typescript
+bondApi.getUserId(): string | null
+```
+
+Reads the `custom:userId` claim from the stored ID token and returns it as a string. This is the participant's Bond user ID — the same value you pass as `userId` in path parameters on participant-specific endpoints such as booking-information, required-products, and create-booking.
+
+### Parameters
+
+None.
+
+### Returns
+
+`string | null` — the participant's Bond user ID, or `null` if no ID token is currently stored.
+
+### When to call
+
+Call after `parseCallback()` resolves and `getAuthStatus()` returns `true`, whenever you need to supply `userId` to a Public API call.
+
+```typescript
+const userId = bondApi.getUserId();
+
+if (userId) {
+  const bookingInfo = await bookingApi.getBookingInformation({
+    organizationId: 42,
+    userId: Number(userId),
+    startDate: '2025-09-01',
+    endDate:   '2025-09-30',
+    categoryId: 7,
+    facilityId: 3,
+  });
+}
+```
+
+---
+
+## `tokenExchange(url)`
+
+```typescript
+bondApi.tokenExchange(url: string): Promise<void>
+```
+
+Exchanges the participant's current session for a seamless handoff to a Bond-hosted page — most commonly the cart checkout flow on `bondsports.co`. The SDK initiates a PKCE exchange, appending a `#verifier=` fragment to the return URL so Bond's hosted page can validate the token handoff. The participant's browser is then redirected to the Bond-hosted page with the session carried over.
+
+Use this method whenever a participant starts on your own domain and needs to continue to a Bond-hosted page without being asked to log in again.
+
+### Parameters
+
+<ParamField path="url" type="string" required>
+  The destination Bond-hosted URL the participant should be redirected to, for example the cart checkout URL:
+
+  ```text
+  https://bondsports.co/organization/{organizationId}/cart/{cartId}/checkout
+  ```
+
+  The SDK appends `#verifier=...` to this URL automatically as part of the PKCE exchange — do not add the fragment yourself.
+</ParamField>
+
+### Returns
+
+`Promise<void>` — resolves before the redirect is issued. The browser navigates to the Bond-hosted page immediately after.
+
+### When to call
+
+Call when you are ready to send an authenticated participant to Bond's hosted checkout (or any other Bond-hosted page) and you want the participant's session to transfer automatically.
+
+```typescript
+async function goToCheckout(organizationId: number, cartId: number) {
+  const checkoutUrl = `https://bondsports.co/organization/${organizationId}/cart/${cartId}/checkout`;
+  await bondApi.tokenExchange(checkoutUrl);
+  // Browser navigates to Bond's hosted checkout page with session intact
+}
+```
+
+<Tip>
+  If the participant is already authenticated on your site and you have a valid `cartId`, calling `tokenExchange()` with the checkout URL is the minimum required integration for a seamless payment handoff.
+</Tip>
+
+---
+
+## Method Summary
+
+| Method | Returns | When to call |
+| --- | --- | --- |
+| `new BondSportsApi(oauthConfig, apiKey, apiEndpoint?)` | `BondSportsApi` | Once at app startup, before any auth or API activity |
+| `login()` | `Promise<void>` | When the participant clicks "Sign in" or no valid session exists |
+| `parseCallback()` | `Promise<void>` | On your OAuth return URL, when `code=` is in the query string |
+| `logout(organizationId)` | `Promise<void>` | When the participant signs out or the session must be terminated |
+| `getAuthStatus()` | `Promise<boolean>` | After `parseCallback()`, on page load, or to poll session validity |
+| `getApiConfig()` | `Promise<Configuration>` | After login or callback, before making participant-specific API calls |
+| `updateProfileDetails()` | `Promise<void>` | After sign-up, when `custom:consumerDataAdded` is not `"true"`, before `getApiConfig()` |
+| `getUserId()` | `string \| null` | Whenever you need the participant's Bond user ID for an API path parameter |
+| `tokenExchange(url)` | `Promise<void>` | When redirecting an authenticated participant to a Bond-hosted page (e.g. checkout) |
