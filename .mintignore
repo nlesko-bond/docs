@@ -8,3 +8,6 @@ drafts/
 
 # Scraped source content (not documentation pages)
 sources/
+
+# Repo tooling
+scripts/

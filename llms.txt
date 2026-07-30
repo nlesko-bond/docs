@@ -1,0 +1,83 @@
+# Bond Sports Developer Docs
+
+> Bond Sports public REST APIs and a browser Auth SDK for building rental booking flows, program discovery pages, cart management, and checkout experiences. All endpoints share the base URL https://public.api.bondsports.co and the /v1/organization/{organizationId}/ path prefix.
+
+## Get Started
+
+- [Build Custom Experiences with Bond](https://docs.bondsports.co/introduction): The Bond Sports Public API powers custom booking, program discovery, cart, and checkout flows. Every endpoint shares a single base URL and auth model.
+- [Authenticating Requests](https://docs.bondsports.co/authentication): Bond's API uses two layers of authentication: an org-level API key for all REST calls, and Auth SDK tokens for participant-specific endpoints.
+- [Conventions, Pagination, and Date Formats](https://docs.bondsports.co/conventions): Versioning, content type, date formats, pagination parameters, expand patterns, and the standard error envelope used across all Bond public endpoints.
+- [Rate Limits, Burst, and Monthly Quotas](https://docs.bondsports.co/reference/rate-limits): Bond Public API enforces 50 req/s sustained, 100-request burst, and 1M requests/month per org API key. Build retry logic from day one.
+- [Error Reference](https://docs.bondsports.co/reference/errors): Standard Bond Public API error envelope fields and common HTTP status codes.
+
+## API Reference
+
+### Auth SDK
+
+- [Bond Auth SDK: Participant Login and Account Creation](https://docs.bondsports.co/auth-sdk/overview): The Bond Auth SDK (BondSportsApi) handles OAuth 2.0 PKCE login, token management, and typed Public API clients for participant-specific calls.
+- [Auth SDK: Complete Methods Reference](https://docs.bondsports.co/auth-sdk/methods): Complete API reference for BondSportsApi: login, parseCallback, logout, getAuthStatus, getApiConfig, updateProfileDetails, getUserId, and tokenExchange.
+
+### Rentals (Online Booking)
+
+- [Rental APIs: Build Custom Space and Lesson Booking Flows](https://docs.bondsports.co/rentals/overview): Bond Rental APIs let you build custom booking flows for spaces, lessons, and rentals in three phases: Discover, Personalize, and Checkout.
+- [Rental Discover: Portal, Products, and Schedule](https://docs.bondsports.co/rentals/discover): Phase 1 of the rental booking flow — load portal config, list bookable products, and query available time slots without a logged-in participant.
+- [Rental Personalize: User Context and Eligibility](https://docs.bondsports.co/rentals/personalize): Phase 2 of the rental booking flow — resolve participant booking windows, required products, and questionnaires after Auth SDK login.
+- [Rental Create Booking: Cart and Hosted Checkout](https://docs.bondsports.co/rentals/create-booking): Phase 3 of the rental booking flow — POST reservation segments into a server cart, refetch authoritative totals, and open Bond-hosted checkout.
+- [Booking Constraints, Advance Windows, and Discounts](https://docs.bondsports.co/rentals/constraints): Understand minimum booking notice, advance access windows, VIP booking windows, and membership discounts so your UI can surface them before checkout.
+- [Rental API Examples: Five Common Booking Walkthroughs](https://docs.bondsports.co/rentals/examples): End-to-end examples for anonymous browsing, member-aware booking, space booking with add-ons, instructor/lesson booking, and membership-gated rentals.
+- [Get portal](https://docs.bondsports.co/api-reference/online-booking/get-portal): GET /v1/organization/{organizationId}/online-booking/portals/{portalId}
+- [Get schedule settings](https://docs.bondsports.co/api-reference/online-booking/get-schedule-settings): GET /v1/organization/{organizationId}/online-booking/schedule/settings
+- [Get schedule slots](https://docs.bondsports.co/api-reference/online-booking/get-schedule): GET /v1/organization/{organizationId}/online-booking/schedule
+- [Get booking information](https://docs.bondsports.co/api-reference/online-booking/get-booking-information): GET /v1/organization/{organizationId}/online-booking/user/{userId}/booking-information
+- [Create booking](https://docs.bondsports.co/api-reference/online-booking/create-booking): POST /v1/organization/{organizationId}/online-booking/create
+
+### Programs
+
+- [Program APIs: Discover Programs, Sessions, and Events](https://docs.bondsports.co/programs/overview): Bond Program APIs: read-only endpoints for programs, sessions, segments, products, and events. Build listing pages, registration flows, and calendars.
+- [List and Filter Programs](https://docs.bondsports.co/programs/programs): Use the Programs list endpoint to filter by sport, type, gender, level, and date range, and expand sessions and products in one call.
+- [List Program Sessions](https://docs.bondsports.co/programs/sessions): List sessions for a program and expand products and pricing for registration UIs.
+- [List Session Products](https://docs.bondsports.co/programs/products): Fetch sellable registrations, passes, and add-ons for a session, including price tiers and entitlement discounts.
+- [Segments and Events](https://docs.bondsports.co/programs/segments-events): Browse segmented sessions (weeks, divisions) and list event occurrences with capacity and resources.
+- [Program API Examples: Search, List, and Navigate Data](https://docs.bondsports.co/programs/examples): Ready-to-use Program API queries for searching programs, listing products with pricing, fetching events with capacity, and navigating segmented sessions.
+- [List programs](https://docs.bondsports.co/api-reference/programs/list-programs): GET /v1/organization/{organizationId}/programs
+- [List sessions](https://docs.bondsports.co/api-reference/programs/list-sessions): GET /v1/organization/{organizationId}/programs/{programId}/sessions
+- [List session events](https://docs.bondsports.co/api-reference/programs/list-session-events): GET /v1/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/events
+- [List session products](https://docs.bondsports.co/api-reference/programs/list-session-products): GET /v1/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/products
+- [List session segments](https://docs.bondsports.co/api-reference/programs/list-session-segments): GET /v1/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/segments
+- [List segment events](https://docs.bondsports.co/api-reference/programs/list-segment-events): GET /v1/organization/{organizationId}/programs/{programId}/sessions/{sessionId}/segments/{segmentId}/events
+
+### Products
+
+- [List category products](https://docs.bondsports.co/api-reference/products/list-category-products): GET /v1/organization/{organizationId}/category/{categoryId}/products
+- [List required products](https://docs.bondsports.co/api-reference/products/list-required-products): GET /v1/organization/{organizationId}/products/{productId}/user/{userId}/required
+
+### Questionnaires
+
+- [Get questionnaire](https://docs.bondsports.co/api-reference/questionnaires/get-questionnaire): GET /v1/organization/{organizationId}/questionnaires/{questionnaireId}
+- [List checkout questionnaires](https://docs.bondsports.co/api-reference/questionnaires/list-checkout-questionnaires): GET /v1/organization/{organizationId}/user/{userId}/checkout-questionnaires
+
+### Cart
+
+- [Cart and Checkout: Build and Complete Orders with Bond](https://docs.bondsports.co/cart/overview): Bond's cart system spans the Cart APIs for reading and mutating the server cart, and Bond-hosted checkout on bondsports.co for payment and completion.
+- [Cart API: Read, Edit, and Close Carts](https://docs.bondsports.co/cart/cart-api): Use Bond Cart REST endpoints to read authoritative totals, remove line items, and close in-progress carts. Production payment uses hosted checkout.
+- [Bond Hosted Checkout: Payment and Booking Completion](https://docs.bondsports.co/cart/hosted-checkout): Send participants to Bond's checkout on bondsports.co to add a payment method, set a deposit, and complete their booking — no custom payment code required.
+- [Get cart](https://docs.bondsports.co/api-reference/cart/get-cart): GET /v1/organization/{organizationId}/cart/{cartId}
+- [Close cart](https://docs.bondsports.co/api-reference/cart/close-cart): DELETE /v1/organization/{organizationId}/cart/{cartId}
+- [Remove cart item](https://docs.bondsports.co/api-reference/cart/remove-cart-item): DELETE /v1/organization/{organizationId}/cart/{cartId}/cart-item/{cartItemId}
+- [Finalize cart](https://docs.bondsports.co/api-reference/cart/finalize-cart): POST /v1/organization/{organizationId}/cart/{cartId}/finalize
+
+### Users
+
+- [Get current user](https://docs.bondsports.co/api-reference/users/get-user): GET /v1/organization/{organizationId}/user
+- [Create family members](https://docs.bondsports.co/api-reference/users/create-family-members): POST /v1/organization/{organizationId}/user/family/members
+- [List user identifiers](https://docs.bondsports.co/api-reference/users/list-user-identifiers): GET /v1/organization/{organizationId}/user-identifiers
+
+## Changelog
+
+- [Changelog](https://docs.bondsports.co/changelog/overview): Updates to the Bond Sports Public API — new endpoints, changes, and fixes.
+
+## Optional
+
+- [Full documentation in one file](https://docs.bondsports.co/llms-full.txt): every page concatenated for LLM context.
+- [OpenAPI specification](https://public.api.bondsports.co/public-api/bond-public-api.json): machine-readable Bond Public API spec.
+- [Swagger UI](https://public.api.bondsports.co/public-api/): interactive endpoint explorer.
