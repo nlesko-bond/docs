@@ -393,7 +393,7 @@ async function goToCheckout(organizationId: number, cartId: number) {
 | `parseCallback()` | `Promise<void>` | On your OAuth return URL, when `code=` is in the query string |
 | `logout(organizationId)` | `Promise<void>` | When the participant signs out or the session must be terminated |
 | `getAuthStatus()` | `Promise<boolean>` | After `parseCallback()`, on page load, or to poll session validity |
-| `getApiConfig()` | `Promise<Configuration>` | After login or callback, before making participant-specific API calls |
+| `getApiConfig()` | `Configuration` | After login or callback, before making participant-specific API calls |
 | `updateProfileDetails()` | `Promise<void>` | After sign-up, when `custom:consumerDataAdded` is not `"true"`, before `getApiConfig()` |
-| `getUserId()` | `string \| null` | Whenever you need the participant's Bond user ID for an API path parameter |
+| `getUserId()` | `Promise<string>` | Whenever you need the participant's Bond user ID for an API path parameter |
 | `tokenExchange(url)` | `Promise<void>` | When redirecting an authenticated participant to a Bond-hosted page (e.g. checkout) |

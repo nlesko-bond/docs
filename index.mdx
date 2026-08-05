@@ -1,36 +1,95 @@
 ---
 title: "Bond Sports Documentation"
 sidebarTitle: "Home"
-description: "Explore Bond's public REST APIs and Auth SDK for building rental booking flows, program discovery pages, cart management, and checkout experiences."
+description: "Explore Bond's public REST APIs for building rental booking flows, program discovery pages, cart management, and checkout experiences."
 ---
 
-Bond Sports provides a unified set of public REST APIs and a browser-based Auth SDK so your team can build fully branded booking and discovery experiences — from browsing available spaces and programs to completing checkout. Everything from slot discovery through payment is accessible via the Bond public API surface.
+Bond Sports provides a unified public REST API so your team can build fully branded booking and discovery experiences — from browsing available spaces and programs to completing checkout. Call the API from your backend with your organization API key; hand participants off to Bond-hosted checkout for payment.
 
 <CardGroup cols={2}>
   <Card title="Introduction" icon="book-open" href="/introduction">
-    Learn what Bond's public APIs offer and how the two API families fit together.
+    Learn what Bond's public APIs offer and how the surfaces fit together.
   </Card>
 
   <Card title="Authentication" icon="key" href="/authentication">
     Get your API key, set up request headers, and understand the two-layer auth model.
   </Card>
 
-  <Card title="Auth SDK" icon="code" href="/auth-sdk/overview">
-    Integrate the BondSportsApi browser SDK for participant login and account creation.
-  </Card>
-
-  <Card title="Rental APIs" icon="calendar" href="/rentals/overview">
+  <Card title="Rentals" icon="calendar" href="/rentals/overview">
     Build custom booking flows for spaces, lessons, and rentals end-to-end.
   </Card>
 
-  <Card title="Program APIs" icon="list" href="/programs/overview">
+  <Card title="Programs" icon="list" href="/programs/overview">
     Discover programs, sessions, segments, events, and registration products.
   </Card>
 
   <Card title="Cart & Checkout" icon="cart-shopping" href="/cart/overview">
     Manage server-side carts and hand off to Bond-hosted checkout for payment.
   </Card>
+
+  <Card title="Auth" icon="user-lock" href="/auth-sdk/overview">
+    Participant login and tokens for user-scoped endpoints.
+  </Card>
 </CardGroup>
+
+## Quickstart
+
+After you have an API key, organization ID, and portal ID from Bond, make a portal bootstrap call from your **server**:
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  "https://public.api.bondsports.co/v1/organization/YOUR_ORG_ID/online-booking/portals/YOUR_PORTAL_ID" \
+  -H "X-Api-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json"
+```
+
+```javascript Node
+const response = await fetch(
+  "https://public.api.bondsports.co/v1/organization/YOUR_ORG_ID/online-booking/portals/YOUR_PORTAL_ID",
+  {
+    headers: {
+      "X-Api-Key": process.env.BOND_API_KEY,
+      "Content-Type": "application/json",
+    },
+  }
+);
+const portal = await response.json();
+```
+
+```python Python
+import os
+import requests
+
+response = requests.get(
+    "https://public.api.bondsports.co/v1/organization/YOUR_ORG_ID/online-booking/portals/YOUR_PORTAL_ID",
+    headers={
+        "X-Api-Key": os.environ["BOND_API_KEY"],
+        "Content-Type": "application/json",
+    },
+)
+portal = response.json()
+```
+
+</CodeGroup>
+
+Keep `YOUR_API_KEY` on the server. See [Authentication](/authentication) for participant-token headers on user-scoped calls.
+
+## How it fits together
+
+```mermaid
+sequenceDiagram
+  participant Client as YourFrontend
+  participant Backend as YourBackend
+  participant BondAPI as BondPublicAPI
+  participant Checkout as BondHostedCheckout
+  Client->>Backend: User browses and selects a slot
+  Backend->>BondAPI: REST plus X-Api-Key
+  BondAPI-->>Backend: Portal schedule cart
+  Backend->>Checkout: Redirect to hosted checkout
+  Checkout-->>Client: Payment complete
+```
 
 ## Quick links
 
@@ -52,19 +111,19 @@ Bond Sports provides a unified set of public REST APIs and a browser-based Auth 
 
 <Steps>
   <Step title="Get your API key">
-    Contact [Bond Customer Success](mailto:customersuccess@bondsports.co) to receive your organization API key (`X-Api-Key`) and your organization ID.
+    Contact [Bond Customer Success](mailto:customersuccess@bondsports.co) to receive your organization API key (`X-Api-Key`), organization ID, and portal ID.
   </Step>
-  <Step title="Make your first request">
-    Pass your API key in the `X-Api-Key` header on any public endpoint. Start with the portal bootstrap to load available facilities and categories.
-  </Step>
-  <Step title="Add participant auth (optional)">
-    For participant-specific features — booking creation, required products, user profile — integrate the Auth SDK to log participants in and obtain user tokens.
+  <Step title="Make your first server request">
+    Call the portal bootstrap endpoint from your backend using the Quickstart snippet above.
   </Step>
   <Step title="Build your flow">
-    Choose the Rental flow (discover → personalize → checkout) or the Program discovery flow depending on your use case.
+    Choose the [Rental](/rentals/overview) flow (discover → personalize → checkout) or [Program](/programs/overview) discovery depending on your use case.
+  </Step>
+  <Step title="Cart and hosted checkout">
+    Attach bookings to a server cart and send participants to [Bond-hosted checkout](/cart/hosted-checkout) for payment.
   </Step>
 </Steps>
 
 <Note>
-  The Bond Swagger UI is available at [public.api.bondsports.co/public-api/](https://public.api.bondsports.co/public-api/) and the OpenAPI JSON spec at [public.api.bondsports.co/public-api/bond-public-api.json](https://public.api.bondsports.co/public-api/bond-public-api.json).
+  Explore endpoints in the [API Reference](/api-reference/online-booking/get-portal) (interactive Try-it). The OpenAPI JSON is at [public.api.bondsports.co/public-api/bond-public-api.json](https://public.api.bondsports.co/public-api/bond-public-api.json); Swagger UI is a secondary option at [public.api.bondsports.co/public-api/](https://public.api.bondsports.co/public-api/).
 </Note>

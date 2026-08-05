@@ -1,13 +1,13 @@
 ---
-title: "Bond Auth SDK: Participant Login and Account Creation"
+title: "Auth: Participant login and account creation"
 sidebarTitle: "Overview"
-description: "The Bond Auth SDK (BondSportsApi) handles OAuth 2.0 PKCE login, token management, and typed Public API clients for participant-specific calls."
+description: "Obtain participant tokens for user-scoped Public API calls. Today that uses BondSportsApi (OAuth 2.0 PKCE, Bond-hosted login, and typed clients)."
 ---
 
-The Bond Auth SDK is a browser library centered on the `BondSportsApi` class. It wraps OAuth 2.0 Authorization Code + PKCE, stores tokens in browser storage, and exposes typed Public API clients generated from Bond's OpenAPI spec. When a participant calls `login()`, they are redirected to your organization's Bond-hosted sign-in and account-creation page — a custom, brandable UI that Bond sets up with you. Once authenticated, `getApiConfig()` returns a pre-configured OpenAPI `Configuration` object that injects the right auth headers on every request automatically. You never need to wire auth headers by hand.
+Auth covers participant login and the user-token headers required on participant-scoped Public API calls. Today, the supported helper is `BondSportsApi` — a browser library that wraps OAuth 2.0 Authorization Code + PKCE, stores tokens in browser storage, and exposes typed Public API clients generated from Bond's OpenAPI spec. When a participant calls `login()`, they are redirected to your organization's Bond-hosted sign-in and account-creation page. Once authenticated, `getApiConfig()` returns a pre-configured OpenAPI `Configuration` object that injects the right auth headers on every request automatically.
 
 <Note>
-  The Auth SDK is provisioned per organization. To enable it, contact Bond Customer
+  Auth is provisioned per organization. To enable it, contact Bond Customer
   Success at [customersuccess@bondsports.co](mailto:customersuccess@bondsports.co).
   They will walk you through onboarding, your branded hosted auth UI, OAuth client
   settings, your public API key, and the integration steps for your environment.

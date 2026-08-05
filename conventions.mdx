@@ -65,6 +65,10 @@ Paginated responses wrap the results in a `data` array and include a `meta` obje
   Total number of items matching the query across all pages.
 </ResponseField>
 
+<ResponseField name="meta.itemsPerPage" type="integer">
+  Number of results returned per page for this response.
+</ResponseField>
+
 <ResponseField name="meta.totalPages" type="integer">
   Total number of pages at the current `itemsPerPage` setting.
 </ResponseField>
@@ -73,8 +77,16 @@ Paginated responses wrap the results in a `data` array and include a `meta` obje
   The page number returned in this response.
 </ResponseField>
 
-<ResponseField name="meta.itemCount" type="integer">
-  Number of items in the current page's `data` array.
+<ResponseField name="meta.offset" type="integer">
+  Zero-based offset of the first item in this page.
+</ResponseField>
+
+<ResponseField name="meta.nextOffset" type="integer">
+  Offset to request for the next page of results, when more items remain.
+</ResponseField>
+
+<ResponseField name="meta.actionableTotalItems" type="integer">
+  Count of actionable items for scoped views. Equals `totalItems` for global-access callers.
 </ResponseField>
 
 **Example — fetch page 2 of programs with 30 items per page:**
@@ -87,9 +99,12 @@ GET /v1/organization/42/programs?page=2&itemsPerPage=30
 {
   "meta": {
     "totalItems": 87,
+    "itemsPerPage": 30,
     "totalPages": 3,
     "currentPage": 2,
-    "itemCount": 30
+    "offset": 30,
+    "nextOffset": 60,
+    "actionableTotalItems": 87
   },
   "data": [ ... ]
 }

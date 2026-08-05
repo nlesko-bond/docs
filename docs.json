@@ -41,7 +41,7 @@
         "group": "API Reference",
         "pages": [
           {
-            "group": "Auth SDK",
+            "group": "Auth",
             "pages": [
               "auth-sdk/overview",
               "auth-sdk/methods"

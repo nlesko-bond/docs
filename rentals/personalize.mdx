@@ -4,7 +4,7 @@ sidebarTitle: "Personalize"
 description: "Phase 2 of the rental booking flow — resolve participant booking windows, required products, and questionnaires after Auth SDK login."
 ---
 
-Phase 2 runs after the participant logs in or creates an account with the [Auth SDK](/auth-sdk/overview). Every call in this phase needs your org `X-Api-Key` plus participant tokens (`X-BondUserAccessToken` and, preferably, `X-BondUserIdToken`). When you use generated clients from `getApiConfig()`, the SDK injects those headers for you.
+Phase 2 runs after the participant logs in or creates an account with [Auth](/auth-sdk/overview). Every call in this phase needs your org `X-Api-Key` plus both participant tokens (`X-BondUserAccessToken` and `X-BondUserIdToken`). When you use generated clients from `getApiConfig()`, those headers are injected for you.
 
 ## Step 1 — Load user and family
 

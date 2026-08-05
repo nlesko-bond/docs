@@ -3,3 +3,7 @@ title: "Create booking"
 sidebarTitle: "Create booking"
 openapi: "POST /v1/organization/{organizationId}/online-booking/create"
 ---
+
+<Warning>
+  This endpoint requires participant auth. Send `X-Api-Key`, `X-BondUserAccessToken`, and `X-BondUserIdToken` on every create-booking request. The generated Try-it sample may only highlight `X-Api-Key` until the OpenAPI spec marks the user-token headers as required — do not omit them.
+</Warning>
